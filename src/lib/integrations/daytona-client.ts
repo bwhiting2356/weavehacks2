@@ -43,11 +43,11 @@ export async function createSandboxAndExecute(params: SandboxExecutionParams) {
 
     // Step 3: Clone repository and checkout branch
     const cloneCommand = `git clone ${process.env.GIT_REPO_URL} /workspace && cd /workspace && git checkout ${issue.branchName} || git checkout -b ${issue.branchName}`;
-    await sandbox.process.startAndWaitForExit({ command: cloneCommand });
+    await sandbox.process.execute(cloneCommand);
     console.log('📦 Repository cloned and branch checked out');
 
     // Step 4: Install dependencies
-    await sandbox.process.startAndWaitForExit({ command: 'cd /workspace && npm install' });
+    await sandbox.process.execute('cd /workspace && npm install');
     console.log('📚 Dependencies installed');
 
     // Step 5: Generate Claude Code prompt
