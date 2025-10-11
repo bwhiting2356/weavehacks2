@@ -99,7 +99,7 @@ export async function createSandboxAndExecute(params: SandboxExecutionParams) {
 
     await addCommentToIssue(
       issue.id,
-      `✅ Development environment ready!\n\nSandbox ID: \`${sandbox.id}\`\n\nStarting work...`
+      `✅ Development environment ready!\n\nDaytona Sandbox ID: \`${sandbox.id}\`\n\nStarting work...`
     );
 
     // Step 2: Wait for sandbox to be ready
