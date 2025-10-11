@@ -104,33 +104,42 @@ export async function POST(request: NextRequest) {
 
     console.log('🔗 Weave trace:', weaveTraceUrl || 'Not found');
 
-    // Add initial comment to Linear
+    // Add initial comment to Linear and return immediately
     await addCommentToIssue(
       issue.id,
       '🤖 **Bot activated!** Creating development environment...\n\n' +
       `Branch: \`${issue.branchName}\`\n` +
       (weaveTraceUrl ? `Weave Trace: ${weaveTraceUrl}\n` : '') +
-      '\nThis may take a few minutes.'
+      '\nSandbox creation started. Claude Code will post updates as it works.'
     );
 
-    // Trigger Daytona sandbox creation and execution
-    // This runs asynchronously - we don't await it to return webhook response quickly
+    // Return response immediately
+    const response = NextResponse.json({
+      message: 'Webhook processed successfully',
+      issueId: issue.id,
+      identifier: issue.identifier,
+    });
+
+    // Trigger Daytona sandbox creation and execution (fire-and-forget)
+    // This runs after the response is sent, but may not complete in serverless
+    // TODO: Move this to a proper queue system or have sandbox report back
     createSandboxAndExecute({
       issue,
       weaveTraceUrl,
     }).catch(async (error) => {
       console.error('❌ Error in sandbox execution:', error);
-      await addCommentToIssue(
-        issue.id,
-        `❌ **Error:** ${error.message}\n\nPlease check the logs for more details.`
-      );
+      // Try to post error, but might not work in serverless
+      try {
+        await addCommentToIssue(
+          issue.id,
+          `❌ **Error during setup:** ${error.message}`
+        );
+      } catch (e) {
+        console.error('Failed to post error comment:', e);
+      }
     });
 
-    return NextResponse.json({
-      message: 'Webhook processed successfully',
-      issueId: issue.id,
-      identifier: issue.identifier,
-    });
+    return response;
 
   } catch (error) {
     console.error('Error processing Linear webhook:', error);

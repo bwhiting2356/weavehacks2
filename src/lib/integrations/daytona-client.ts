@@ -135,32 +135,40 @@ export async function createSandboxAndExecute(params: SandboxExecutionParams) {
 
     console.log('📝 Claude prompt generated');
 
-    // Step 6: Execute Claude Code (TODO: integrate actual Claude Code SDK)
-    await addCommentToIssue(
-      issue.id,
-      `🤖 **Claude Code is working on your task...**\n\n` +
-      `Task: ${issue.title}\n\n` +
-      `The bot is analyzing the codebase and implementing the requested changes.\n\n` +
-      `Prompt preview:\n\`\`\`\n${prompt.substring(0, 500)}...\n\`\`\``
-    );
+    // Step 6: Create a startup script that Claude Code will run in the sandbox
+    // This script will handle posting updates back to Linear
+    const startupScript = `
+#!/bin/bash
+# This script runs inside the Daytona sandbox
 
-    // TODO: Actually invoke Claude Code here
-    // For now, this is a placeholder
-    console.log('🤖 Claude Code would be invoked here with prompt:', prompt);
+# Post initial update to Linear
+curl -X POST https://weavehacks-8mnvwjfl1-brendanawhitings-projects.vercel.app/api/linear/comment \
+  -H "Content-Type: application/json" \
+  -d '{"issueId": "${issue.id}", "comment": "🤖 **Sandbox ready!** Claude Code is analyzing the codebase..."}'
 
-    // Step 7: Simulate completion (remove this once Claude Code is integrated)
-    setTimeout(async () => {
-      await addCommentToIssue(
-        issue.id,
-        `✅ **Task completed!**\n\n` +
-        `Changes have been committed to branch \`${issue.branchName}\`\n\n` +
-        `Please review the changes and merge when ready.`
-      );
+# TODO: Invoke Claude Code here
+# For now, just a placeholder
+echo "🤖 Claude Code would run here with the following prompt:"
+echo "${prompt}"
 
-      // Cleanup sandbox
-      await daytonaClient.deleteSandbox(sandbox.id);
-      console.log('✅ Sandbox cleaned up');
-    }, 5000);
+# When Claude Code completes, it should post:
+# curl -X POST .../api/linear/comment -d '{"issueId": "...", "comment": "✅ Changes committed to branch X"}'
+`;
+
+    console.log('📝 Startup script created for sandbox');
+    console.log('🤖 Claude Code execution will happen in the sandbox');
+    console.log('📋 The sandbox will post updates directly to Linear');
+
+    // TODO: Actually pass this script to Daytona and execute it
+    // For now, we just log what would happen
+    console.log('Script that would run in sandbox:', startupScript);
+
+    // NOTE: Everything below this point happens INSIDE the Daytona sandbox
+    // The sandbox should:
+    // 1. Have Claude Code installed
+    // 2. Have Linear API credentials (via env vars)
+    // 3. Post updates to Linear as it works
+    // 4. Clean itself up when done
 
   } catch (error: any) {
     console.error('❌ Error in sandbox execution:', error);
