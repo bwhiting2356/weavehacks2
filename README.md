@@ -5,7 +5,7 @@ A Next.js project for building streaming AI chat interfaces powered by Google Ge
 ## Features
 
 - **Next.js 14**: React framework with App Router and serverless API routes
-- **Google Gemini**: Powered by Google's Gemini 1.5 Flash model for fast responses
+- **Google Gemini**: Powered by Google's Gemini 2.5 Flash model for fast responses
 - **Weave Tracing**: Full observability and logging via Weights & Biases Weave
 - **Tailwind CSS**: Utility-first CSS framework for styling
 - **Server-Sent Events**: Real-time streaming responses from the AI
@@ -143,9 +143,11 @@ The agent is defined in `src/lib/agents/example-agent.ts`. To customize:
 
 ### Available Gemini Models
 
-- `gemini-1.5-flash` - Fast, efficient responses (currently used)
-- `gemini-1.5-pro` - More capable, higher quality responses
-- `gemini-1.5-flash-8b` - Lightweight, fast model
+Current stable models (as of 2025):
+- `gemini-2.5-flash` - Fast, efficient responses (currently used)
+- `gemini-2.5-pro` - Most capable model, higher quality responses
+- `gemini-2.5-flash-lite` - Ultra-fast, lightweight model
+- `gemini-2.0-flash` - Previous generation fast model
 
 ## Observability with Weave
 

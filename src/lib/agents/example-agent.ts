@@ -3,7 +3,8 @@ import * as weave from 'weave';
 
 // Centralized Google AI configuration
 export const genAI = new GoogleGenerativeAI(process.env.GOOGLE_GENERATIVE_AI_API_KEY || '');
-const model = genAI.getGenerativeModel({ model: 'models/gemini-1.5-flash' });
+// Using Gemini 2.5 Flash - the current stable fast model
+const model = genAI.getGenerativeModel({ model: 'gemini-2.5-flash' });
 
 // Wrap the initial call with Weave tracing
 const initiateStream = weave.op(async function initiateStream(message: string) {
