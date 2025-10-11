@@ -27,7 +27,7 @@ export default function AgentChat() {
     if (!input.trim() || isLoading) return;
 
     const userMessage: Message = {
-      id: Date.now().toString(),
+      id: crypto.randomUUID(),
       role: 'user',
       content: input,
     };
@@ -37,7 +37,7 @@ export default function AgentChat() {
     setIsLoading(true);
 
     // Create placeholder message for streaming
-    const assistantMessageId = (Date.now() + 1).toString();
+    const assistantMessageId = crypto.randomUUID();
     const placeholderMessage: Message = {
       id: assistantMessageId,
       role: 'assistant',
@@ -53,7 +53,7 @@ export default function AgentChat() {
         },
         body: JSON.stringify({
           message: input,
-          conversationId: Date.now().toString(),
+          conversationId: crypto.randomUUID(),
         }),
       });
 
