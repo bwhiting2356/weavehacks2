@@ -1,13 +1,6 @@
 import { NextResponse } from 'next/server';
 import { NextRequest } from 'next/server';
-
-interface EvalResult {
-  evalName: string;
-  passed: boolean;
-  judgeReasoning: string;
-  actualResponse: string;
-  error?: string;
-}
+import { EvalResult } from '@/lib/types/evals';
 
 interface WorkflowRun {
   id: number;
@@ -146,6 +139,7 @@ function parseEvalLogs(logs: string): EvalResult[] {
   let currentResponse: string | null = null;
   let currentReasoning: string | null = null;
   let currentError: string | null = null;
+  let currentCriteria: string = '';
 
   for (let i = 0; i < lines.length; i++) {
     const line = lines[i];
@@ -156,10 +150,11 @@ function parseEvalLogs(logs: string): EvalResult[] {
       // Save previous eval if exists
       if (currentEval && currentPassed !== null) {
         results.push({
-          evalName: currentEval,
+          name: currentEval,
           passed: currentPassed,
           judgeReasoning: currentReasoning || '',
           actualResponse: currentResponse || '',
+          criteria: currentCriteria,
           error: currentError || undefined,
         });
       }
@@ -170,6 +165,7 @@ function parseEvalLogs(logs: string): EvalResult[] {
       currentResponse = null;
       currentReasoning = null;
       currentError = null;
+      currentCriteria = '';
       continue;
     }
 
@@ -202,10 +198,11 @@ function parseEvalLogs(logs: string): EvalResult[] {
   // Don't forget the last eval
   if (currentEval && currentPassed !== null) {
     results.push({
-      evalName: currentEval,
+      name: currentEval,
       passed: currentPassed,
       judgeReasoning: currentReasoning || '',
       actualResponse: currentResponse || '',
+      criteria: currentCriteria,
       error: currentError || undefined,
     });
   }

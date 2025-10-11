@@ -1,18 +1,7 @@
 import { NextResponse } from 'next/server';
 import { readdir, readFile } from 'fs/promises';
 import { join } from 'path';
-
-interface EvalMessage {
-  role: 'user' | 'assistant';
-  content: string;
-}
-
-interface Eval {
-  name: string;
-  messages: EvalMessage[];
-  criteria: string;
-  filename: string;
-}
+import { EvalWithFilename } from '@/lib/types/evals';
 
 export async function GET() {
   try {
@@ -20,7 +9,7 @@ export async function GET() {
     const files = await readdir(evalsDir);
     const evalFiles = files.filter(f => f.endsWith('.json') && f !== 'schema.json');
 
-    const evals: Eval[] = [];
+    const evals: EvalWithFilename[] = [];
     for (const file of evalFiles) {
       const content = await readFile(join(evalsDir, file), 'utf-8');
       const evalData = JSON.parse(content);

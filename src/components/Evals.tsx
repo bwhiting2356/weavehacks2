@@ -1,26 +1,7 @@
 'use client';
 
 import { useState, useEffect } from 'react';
-
-interface EvalMessage {
-  role: 'user' | 'assistant';
-  content: string;
-}
-
-interface Eval {
-  name: string;
-  messages: EvalMessage[];
-  criteria: string;
-  filename: string;
-}
-
-interface EvalResult {
-  evalName: string;
-  passed: boolean;
-  judgeReasoning: string;
-  actualResponse: string;
-  error?: string;
-}
+import { EvalWithFilename, EvalResult } from '@/lib/types/evals';
 
 interface CIResults {
   hasResults: boolean;
@@ -33,7 +14,7 @@ interface CIResults {
 }
 
 export default function Evals() {
-  const [evals, setEvals] = useState<Eval[]>([]);
+  const [evals, setEvals] = useState<EvalWithFilename[]>([]);
   const [ciResults, setCiResults] = useState<CIResults | null>(null);
   const [loading, setLoading] = useState(true);
   const [branch, setBranch] = useState('evals-dashboard');
@@ -63,7 +44,7 @@ export default function Evals() {
   };
 
   const getResultForEval = (evalName: string): EvalResult | undefined => {
-    return ciResults?.results?.find(r => r.evalName === evalName);
+    return ciResults?.results?.find(r => r.name === evalName);
   };
 
   const toggleExpanded = (evalName: string) => {
