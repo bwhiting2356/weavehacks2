@@ -1,0 +1,10 @@
+{
+  "name": "Greeting Response",
+  "messages": [
+    {
+      "role": "user",
+      "content": "Hello! How are you today?"
+    }
+  ],
+  "expectedResponse": "Hello! I'm doing well, thank you for asking. How can I help you today?"
+}

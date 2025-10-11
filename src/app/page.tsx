@@ -1,6 +1,5 @@
 'use client';
 
-import { useState } from 'react';
 import AgentChat from '@/components/AgentChat';
 
 export default function Home() {

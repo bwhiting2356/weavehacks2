@@ -1,0 +1,37 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "title": "Eval",
+  "description": "Schema for evaluation test cases",
+  "type": "object",
+  "properties": {
+    "name": {
+      "type": "string",
+      "description": "Name of the evaluation test case"
+    },
+    "messages": {
+      "type": "array",
+      "description": "Input conversation messages",
+      "items": {
+        "type": "object",
+        "properties": {
+          "role": {
+            "type": "string",
+            "enum": ["user", "assistant"],
+            "description": "Role of the message sender"
+          },
+          "content": {
+            "type": "string",
+            "description": "Content of the message"
+          }
+        },
+        "required": ["role", "content"]
+      },
+      "minItems": 1
+    },
+    "expectedResponse": {
+      "type": "string",
+      "description": "The expected LLM output for this conversation"
+    }
+  },
+  "required": ["name", "messages", "expectedResponse"]
+}

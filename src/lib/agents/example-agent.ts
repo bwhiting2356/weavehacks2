@@ -29,7 +29,7 @@ export const exampleAgent = {
   name: 'Example Agent',
   instructions: 'You are a helpful AI assistant that can help users with various tasks.',
 
-  generateStream: generateStream,
+  generateStream,
 };
 
 export default exampleAgent;
