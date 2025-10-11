@@ -85,6 +85,7 @@ export async function createSandboxAndExecute(params: SandboxExecutionParams) {
     console.log('📝 Cloning repository...');
     console.log('Authenticated URL:', authenticatedUrl.replace(githubToken, 'REDACTED'));
     console.log('Working directory:', workDir);
+    console.log('Repo name extracted:', repoName);
     console.log('Expected repo directory:', repoDir);
     const cloneResult = await sandbox.process.executeCommand(`sh -c 'cd ${workDir} ; git clone ${authenticatedUrl}'`);
     console.log('Clone result:', cloneResult);
@@ -93,6 +94,10 @@ export async function createSandboxAndExecute(params: SandboxExecutionParams) {
       throw new Error(`Git clone failed with exit code ${cloneResult.exitCode}: ${cloneResult.result}`);
     }
     console.log('✅ Repository cloned successfully');
+
+    // Verify the directory was created
+    const lsResult = await sandbox.process.executeCommand(`ls -la ${workDir}`);
+    console.log('Working directory contents:', lsResult.result);
 
     // Checkout or create the branch
     console.log('📝 Checking out branch...');
