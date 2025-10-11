@@ -133,14 +133,14 @@ export async function createSandboxAndExecute(params: SandboxExecutionParams) {
     // Create PR using gh CLI and capture the URL
     console.log('📝 Executing gh pr create...');
     try {
-      const prResult = await sandbox.process.executeCommand(
+      const prResponse = await sandbox.process.executeCommand(
         `cd /workspace && gh pr create --title "${prTitle}" --body "${prBody}" --head ${issue.branchName} --base main 2>&1`
       );
       console.log('✅ Pull request created successfully');
-      console.log('PR creation output:', prResult);
+      console.log('PR creation output:', prResponse.result);
 
       // Extract PR URL from the output (gh outputs the URL)
-      const prUrl = prResult.trim().split('\n').find(line => line.startsWith('https://'));
+      const prUrl = prResponse.result.trim().split('\n').find((line: string) => line.startsWith('https://'));
 
       if (prUrl) {
         await addCommentToIssue(
