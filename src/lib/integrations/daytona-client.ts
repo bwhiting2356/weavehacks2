@@ -94,13 +94,23 @@ export async function createSandboxAndExecute(params: SandboxExecutionParams) {
 
     // Checkout or create the branch
     console.log('📝 Checking out branch...');
+    // First try to checkout existing branch
     const checkoutResult = await sandbox.process.executeCommand(
-      `cd ${repoDir} && (git checkout ${issue.branchName} || git checkout -b ${issue.branchName})`
+      `cd ${repoDir} && git checkout ${issue.branchName}`
     );
     console.log('Checkout result:', checkoutResult);
 
+    // If checkout failed, create new branch
     if (checkoutResult.exitCode !== 0) {
-      throw new Error(`Git checkout failed with exit code ${checkoutResult.exitCode}: ${checkoutResult.result}`);
+      console.log('Branch does not exist, creating new branch...');
+      const createBranchResult = await sandbox.process.executeCommand(
+        `cd ${repoDir} && git checkout -b ${issue.branchName}`
+      );
+      console.log('Create branch result:', createBranchResult);
+
+      if (createBranchResult.exitCode !== 0) {
+        throw new Error(`Git checkout -b failed with exit code ${createBranchResult.exitCode}: ${createBranchResult.result}`);
+      }
     }
     console.log('✅ Branch checked out successfully');
 
