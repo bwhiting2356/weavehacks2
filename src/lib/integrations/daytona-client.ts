@@ -69,7 +69,7 @@ export async function createSandboxAndExecute(params: SandboxExecutionParams) {
 
     // Step 3: Clone repository and checkout branch using GitHub token
     console.log('📦 Step 3: Cloning repository...');
-    const repoUrl = process.env.GIT_REPO_URL;
+    const repoUrl = process.env.GIT_REPO_URL?.trim();
     if (!repoUrl) {
       const error = new Error('GIT_REPO_URL is required');
       console.error('❌ Missing GIT_REPO_URL');
@@ -78,8 +78,11 @@ export async function createSandboxAndExecute(params: SandboxExecutionParams) {
 
     // Inject token into URL for authentication
     const authenticatedUrl = repoUrl.replace('https://github.com/', `https://x-access-token:${githubToken}@github.com/`);
-    const repoName = repoUrl.split('/').pop()?.replace('.git', '') || 'repo';
+    const repoName = repoUrl.split('/').pop()?.replace('.git', '').trim() || 'repo';
     const repoDir = `${workDir}/${repoName}`;
+
+    console.log('DEBUG - repoName bytes:', Buffer.from(repoName).toString('hex'));
+    console.log('DEBUG - repoDir bytes:', Buffer.from(repoDir).toString('hex'));
 
     // Clone the repository (it will use the default repo name)
     console.log('📝 Cloning repository...');
