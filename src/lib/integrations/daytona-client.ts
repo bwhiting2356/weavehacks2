@@ -6,8 +6,8 @@ if (!process.env.DAYTONA_API_KEY) {
   throw new Error('DAYTONA_API_KEY is required');
 }
 
-// Initialize Daytona client
-const daytona = new Daytona({ apiKey: process.env.DAYTONA_API_KEY });
+// Initialize Daytona client with trimmed API key
+const daytona = new Daytona({ apiKey: process.env.DAYTONA_API_KEY.trim() });
 
 interface SandboxExecutionParams {
   issue: LinearIssueData;
