@@ -1,72 +1,13 @@
 import { LinearIssueData } from './linear-client';
 import { addCommentToIssue } from './linear-client';
+import { Daytona } from '@daytonaio/sdk';
 
-// Daytona SDK types (basic types since daytona-sdk might not have full TS support yet)
-interface DaytonaConfig {
-  apiKey: string;
-  baseUrl?: string;
-}
-
-interface CreateSandboxParams {
-  language?: string;
-  repository?: string;
-  branch?: string;
-  env?: Record<string, string>;
-}
-
-interface Sandbox {
-  id: string;
-  status: string;
-  url?: string;
-}
-
-// Mock Daytona client until we verify the actual SDK API
-class DaytonaClient {
-  private apiKey: string;
-  private baseUrl: string;
-
-  constructor(config: DaytonaConfig) {
-    this.apiKey = config.apiKey;
-    this.baseUrl = config.baseUrl || 'https://api.daytona.io';
-  }
-
-  async createSandbox(params: CreateSandboxParams): Promise<Sandbox> {
-    // TODO: Replace with actual Daytona SDK once we verify the API
-    console.log('🏗️ Creating Daytona sandbox with params:', params);
-
-    // For now, return a mock sandbox
-    // In production, this would call the actual Daytona API
-    return {
-      id: `sandbox-${Date.now()}`,
-      status: 'creating',
-      url: 'https://sandbox.daytona.io/mock',
-    };
-  }
-
-  async getSandbox(id: string): Promise<Sandbox> {
-    console.log('📊 Checking sandbox status:', id);
-    return {
-      id,
-      status: 'ready',
-      url: 'https://sandbox.daytona.io/mock',
-    };
-  }
-
-  async executeCommand(sandboxId: string, command: string): Promise<string> {
-    console.log(`🔧 Executing in sandbox ${sandboxId}:`, command);
-    return 'Command output...';
-  }
-
-  async deleteSandbox(id: string): Promise<void> {
-    console.log('🗑️ Deleting sandbox:', id);
-  }
+if (!process.env.DAYTONA_API_KEY) {
+  throw new Error('DAYTONA_API_KEY is required');
 }
 
 // Initialize Daytona client
-const daytonaClient = new DaytonaClient({
-  apiKey: process.env.DAYTONA_API_KEY || '',
-  baseUrl: process.env.DAYTONA_BASE_URL,
-});
+const daytona = new Daytona({ apiKey: process.env.DAYTONA_API_KEY });
 
 interface SandboxExecutionParams {
   issue: LinearIssueData;
@@ -82,17 +23,11 @@ export async function createSandboxAndExecute(params: SandboxExecutionParams) {
   console.log('🚀 Starting sandbox creation and execution for:', issue.identifier);
 
   try {
-    // Step 1: Create sandbox
-    const sandbox = await daytonaClient.createSandbox({
-      language: 'typescript', // Adjust based on your project
-      repository: process.env.GIT_REPO_URL,
-      branch: issue.branchName,
-      env: {
-        GITHUB_TOKEN: process.env.GITHUB_TOKEN || '',
-        LINEAR_ISSUE_ID: issue.id,
-        LINEAR_ISSUE_TITLE: issue.title,
-        WEAVE_TRACE_URL: weaveTraceUrl || '',
-      },
+    // Step 1: Create sandbox using real Daytona SDK
+    console.log('🏗️ Creating Daytona sandbox for:', issue.identifier);
+
+    const sandbox = await daytona.create({
+      language: 'typescript',
     });
 
     console.log('✅ Sandbox created:', sandbox.id);
@@ -102,32 +37,17 @@ export async function createSandboxAndExecute(params: SandboxExecutionParams) {
       `✅ Development environment ready!\n\nDaytona Sandbox ID: \`${sandbox.id}\`\n\nStarting work...`
     );
 
-    // Step 2: Wait for sandbox to be ready
-    let retries = 0;
-    const maxRetries = 30;
-    while (retries < maxRetries) {
-      const status = await daytonaClient.getSandbox(sandbox.id);
-      if (status.status === 'ready') {
-        break;
-      }
-      await new Promise(resolve => setTimeout(resolve, 2000));
-      retries++;
-    }
+    // Step 2: Start the sandbox (with 60 second timeout)
+    await sandbox.start(60);
+    console.log('✅ Sandbox started');
 
     // Step 3: Clone repository and checkout branch
-    await daytonaClient.executeCommand(
-      sandbox.id,
-      `git clone ${process.env.GIT_REPO_URL} /workspace && cd /workspace && git checkout ${issue.branchName} || git checkout -b ${issue.branchName}`
-    );
-
+    const cloneCommand = `git clone ${process.env.GIT_REPO_URL} /workspace && cd /workspace && git checkout ${issue.branchName} || git checkout -b ${issue.branchName}`;
+    await sandbox.process.startAndWaitForExit({ command: cloneCommand });
     console.log('📦 Repository cloned and branch checked out');
 
     // Step 4: Install dependencies
-    await daytonaClient.executeCommand(
-      sandbox.id,
-      'cd /workspace && npm install'
-    );
-
+    await sandbox.process.startAndWaitForExit({ command: 'cd /workspace && npm install' });
     console.log('📚 Dependencies installed');
 
     // Step 5: Generate Claude Code prompt
@@ -218,13 +138,13 @@ function generateClaudePrompt(issue: LinearIssueData, weaveTraceUrl: string | nu
 export async function testDaytonaConnection(): Promise<boolean> {
   try {
     // Try to create a test sandbox
-    const sandbox = await daytonaClient.createSandbox({
+    const sandbox = await daytona.create({
       language: 'typescript',
     });
     console.log('✅ Daytona connection successful, sandbox:', sandbox.id);
 
     // Clean up test sandbox
-    await daytonaClient.deleteSandbox(sandbox.id);
+    await sandbox.delete(60);
     return true;
   } catch (error) {
     console.error('❌ Daytona connection failed:', error);
