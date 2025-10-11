@@ -130,17 +130,37 @@ export async function createSandboxAndExecute(params: SandboxExecutionParams) {
     );
     console.log('✅ GitHub CLI authenticated');
 
-    // Create PR using gh CLI
+    // Create PR using gh CLI and capture the URL
     console.log('📝 Executing gh pr create...');
-    await sandbox.process.executeCommand(
-      `cd /workspace && gh pr create --title "${prTitle}" --body "${prBody}" --head ${issue.branchName} --base main`
-    );
-    console.log('✅ Pull request created successfully');
+    try {
+      const prResult = await sandbox.process.executeCommand(
+        `cd /workspace && gh pr create --title "${prTitle}" --body "${prBody}" --head ${issue.branchName} --base main 2>&1`
+      );
+      console.log('✅ Pull request created successfully');
+      console.log('PR creation output:', prResult);
 
-    await addCommentToIssue(
-      issue.id,
-      `🎉 **Pull request created!**\n\nCheck your repository for the new PR on branch \`${issue.branchName}\``
-    );
+      // Extract PR URL from the output (gh outputs the URL)
+      const prUrl = prResult.trim().split('\n').find(line => line.startsWith('https://'));
+
+      if (prUrl) {
+        await addCommentToIssue(
+          issue.id,
+          `🎉 **Pull request created!**\n\nPR: ${prUrl}\nBranch: \`${issue.branchName}\``
+        );
+      } else {
+        console.warn('⚠️ PR created but URL not found in output');
+        await addCommentToIssue(
+          issue.id,
+          `✅ **Pull request created!**\n\nBranch: \`${issue.branchName}\`\n\nCheck your repository for the PR.`
+        );
+      }
+    } catch (prError: any) {
+      console.error('⚠️ Failed to create PR:', prError);
+      await addCommentToIssue(
+        issue.id,
+        `⚠️ **Changes committed but PR creation failed**\n\nBranch: \`${issue.branchName}\` has been pushed.\n\nYou can manually create a PR from this branch.\n\nError: ${prError.message || 'Unknown error'}`
+      );
+    }
 
     // Step 7: Clean up sandbox
     console.log('🧹 Step 7: Cleaning up sandbox');
