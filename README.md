@@ -10,7 +10,6 @@ A Next.js project for building streaming AI chat interfaces powered by Google Ge
 - **Tailwind CSS**: Utility-first CSS framework for styling
 - **Server-Sent Events**: Real-time streaming responses from the AI
 - **TypeScript**: Full type safety and modern JavaScript features
-- **Rate Limiting**: Built-in rate limiting to prevent abuse
 - **Input Validation**: Zod schema validation for API requests
 - **Vercel Ready**: Optimized for deployment on Vercel
 
@@ -117,10 +116,10 @@ The backend is implemented as Next.js API routes (serverless functions):
   ```
 
   Features:
-  - Rate limiting: 20 requests per minute per IP
   - Input validation: Message length 1-10,000 characters
   - Weave tracing for observability
   - Streaming SSE responses
+  - Protected by Vercel's built-in DDoS protection
 
 ### Customizing the Agent
 

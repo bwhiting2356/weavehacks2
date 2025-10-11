@@ -2,7 +2,6 @@ import { NextRequest } from 'next/server';
 import { z } from 'zod';
 import { exampleAgent } from '@/lib/agents/example-agent';
 import { initWeave } from '@/lib/config/weave';
-import { checkRateLimit } from '@/lib/utils/rate-limit';
 
 export const runtime = 'nodejs'; // Use Node.js runtime for Mastra compatibility
 
@@ -24,29 +23,6 @@ const initWeaveOnce = async () => {
 export async function POST(request: NextRequest) {
   // Initialize Weave
   await initWeaveOnce();
-
-  // Rate limiting (by IP address)
-  const ip = request.headers.get('x-forwarded-for') || request.headers.get('x-real-ip') || 'unknown';
-  const rateLimitResult = checkRateLimit(ip, { maxRequests: 20, windowMs: 60000 });
-
-  if (!rateLimitResult.success) {
-    return new Response(
-      JSON.stringify({
-        error: 'Rate limit exceeded',
-        retryAfter: Math.ceil((rateLimitResult.resetAt - Date.now()) / 1000)
-      }),
-      {
-        status: 429,
-        headers: {
-          'Content-Type': 'application/json',
-          'Retry-After': String(Math.ceil((rateLimitResult.resetAt - Date.now()) / 1000)),
-          'X-RateLimit-Limit': '20',
-          'X-RateLimit-Remaining': '0',
-          'X-RateLimit-Reset': String(rateLimitResult.resetAt),
-        },
-      }
-    );
-  }
 
   try {
     const body = await request.json();
