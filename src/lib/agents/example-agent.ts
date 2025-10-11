@@ -14,7 +14,7 @@ const initiateStream = weave.op(async function initiateStream(messages: MessageH
 
   return await model.generateContentStream({
     contents,
-    systemInstruction: { parts: [{ text: systemInstruction }] }
+    systemInstruction: { role: 'system', parts: [{ text: systemInstruction }] }
   });
 });
 
