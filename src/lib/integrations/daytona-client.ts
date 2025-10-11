@@ -32,12 +32,15 @@ export async function createSandboxAndExecute(params: SandboxExecutionParams) {
       throw error;
     }
 
+    // Trim the token to remove any whitespace or newlines
+    const githubToken = process.env.GITHUB_TOKEN.trim();
+
     console.log('📝 Creating sandbox with Daytona SDK...');
     const sandbox = await daytona.create({
       language: 'typescript',
       envVars: {
-        GH_TOKEN: process.env.GITHUB_TOKEN,
-        GITHUB_TOKEN: process.env.GITHUB_TOKEN,
+        GH_TOKEN: githubToken,
+        GITHUB_TOKEN: githubToken,
       },
     });
 
@@ -68,7 +71,7 @@ export async function createSandboxAndExecute(params: SandboxExecutionParams) {
     }
 
     // Inject token into URL for authentication
-    const authenticatedUrl = repoUrl.replace('https://github.com/', `https://x-access-token:${process.env.GITHUB_TOKEN}@github.com/`);
+    const authenticatedUrl = repoUrl.replace('https://github.com/', `https://x-access-token:${githubToken}@github.com/`);
     const cloneCommand = `git clone ${authenticatedUrl} /workspace && cd /workspace && git checkout ${issue.branchName} || git checkout -b ${issue.branchName}`;
     console.log('📝 Executing git clone command...');
     await sandbox.process.executeCommand(cloneCommand);
