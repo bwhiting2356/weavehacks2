@@ -1,30 +1,10 @@
 import { readdir, readFile } from 'fs/promises';
-import { join } from 'path';
+import { join, resolve } from 'path';
 import { config } from 'dotenv';
-import { resolve } from 'path';
+import { Eval, EvalResult } from '../src/lib/types/evals';
 
 // Load environment variables from .env file
 config({ path: resolve(__dirname, '../.env') });
-
-interface EvalMessage {
-  role: 'user' | 'assistant';
-  content: string;
-}
-
-interface Eval {
-  name: string;
-  messages: EvalMessage[];
-  criteria: string;
-}
-
-interface EvalResult {
-  name: string;
-  passed: boolean;
-  actualResponse: string;
-  criteria: string;
-  judgeReasoning: string;
-  error?: string;
-}
 
 async function loadEvals(): Promise<Eval[]> {
   const evalsDir = join(process.cwd(), 'evals');

@@ -5,6 +5,7 @@ import type { MessageHistory } from '../types/messages';
 export const genAI = new GoogleGenerativeAI(process.env.GOOGLE_GENERATIVE_AI_API_KEY || '');
 const model = genAI.getGenerativeModel({ model: 'gemini-2.5-flash' });
 
+
 const initiateStream = weave.op(async function initiateStream(messages: MessageHistory, systemInstruction: string, conversationId?: string) {
   // Convert message history to Gemini's chat format
   const contents = messages.map(msg => ({
