@@ -22,6 +22,8 @@ export async function createSandboxAndExecute(params: SandboxExecutionParams) {
 
   console.log('🚀 Starting sandbox creation and execution for:', issue.identifier);
 
+  let sandbox: any = null;
+
   try {
     // Step 1: Create sandbox using real Daytona SDK with necessary env vars
     console.log('🏗️ Step 1: Creating Daytona sandbox for:', issue.identifier);
@@ -36,7 +38,7 @@ export async function createSandboxAndExecute(params: SandboxExecutionParams) {
     const githubToken = process.env.GITHUB_TOKEN.trim();
 
     console.log('📝 Creating sandbox with Daytona SDK...');
-    const sandbox = await daytona.create({
+    sandbox = await daytona.create({
       language: 'typescript',
       envVars: {
         GH_TOKEN: githubToken,
@@ -234,6 +236,17 @@ export async function createSandboxAndExecute(params: SandboxExecutionParams) {
     }
 
     throw error;
+  } finally {
+    // Always clean up sandbox, even if errors occurred
+    if (sandbox) {
+      try {
+        console.log('🧹 Cleaning up sandbox (finally block):', sandbox.id);
+        await sandbox.delete(60);
+        console.log('✅ Sandbox cleaned up successfully');
+      } catch (cleanupError) {
+        console.error('⚠️ Failed to clean up sandbox:', cleanupError);
+      }
+    }
   }
 }
 
