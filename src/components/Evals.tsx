@@ -17,14 +17,37 @@ export default function Evals() {
   const [evals, setEvals] = useState<EvalWithFilename[]>([]);
   const [ciResults, setCiResults] = useState<CIResults | null>(null);
   const [loading, setLoading] = useState(true);
-  const [branch, setBranch] = useState('evals-dashboard');
+  const [branch, setBranch] = useState<string>('');
   const [expandedEval, setExpandedEval] = useState<string | null>(null);
 
   useEffect(() => {
-    loadData();
+    fetchBranchAndLoadData();
   }, []);
 
-  const loadData = async () => {
+  const fetchBranchAndLoadData = async () => {
+    setLoading(true);
+    try {
+      // First, get the current branch
+      const branchResponse = await fetch('/api/git/branch');
+      const branchData = await branchResponse.json();
+
+      if (branchData.branch) {
+        setBranch(branchData.branch);
+        // Then load data with the branch
+        await loadData(branchData.branch);
+      } else {
+        console.error('Failed to get branch:', branchData.error);
+      }
+    } catch (error) {
+      console.error('Error fetching branch:', error);
+    } finally {
+      setLoading(false);
+    }
+  };
+
+  const loadData = async (branchName: string = branch) => {
+    if (!branchName) return;
+
     setLoading(true);
     try {
       // Load evals from file system
@@ -33,7 +56,7 @@ export default function Evals() {
       setEvals(evalsData.evals || []);
 
       // Load CI results for current branch
-      const resultsResponse = await fetch(`/api/evals/results?branch=${branch}`);
+      const resultsResponse = await fetch(`/api/evals/results?branch=${branchName}`);
       const resultsData = await resultsResponse.json();
       setCiResults(resultsData);
     } catch (error) {
@@ -72,7 +95,7 @@ export default function Evals() {
           </p>
         </div>
         <button
-          onClick={loadData}
+          onClick={() => loadData(branch)}
           className="px-4 py-2 bg-blue-500 text-white rounded-lg hover:bg-blue-600 transition-colors text-sm"
         >
           Refresh

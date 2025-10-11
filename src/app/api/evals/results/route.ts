@@ -1,6 +1,7 @@
 import { NextResponse } from 'next/server';
 import { NextRequest } from 'next/server';
 import { EvalResult } from '@/lib/types/evals';
+import { execSync } from 'child_process';
 
 interface WorkflowRun {
   id: number;
@@ -26,8 +27,33 @@ export async function GET(request: NextRequest) {
 
   try {
     // Get repository info from environment or parse from git remote
-    const owner = process.env.GITHUB_OWNER || 'bwhiting2356';
-    const repo = process.env.GITHUB_REPO || 'weavehacks';
+    let owner = process.env.GITHUB_OWNER || 'bwhiting2356';
+    let repo = process.env.GITHUB_REPO || 'weavehacks2';
+
+    // Try to parse from environment variables set by Vercel or local git
+    if (process.env.GIT_REPO_URL) {
+      // Parse from GIT_REPO_URL (set in Vercel environment)
+      const match = process.env.GIT_REPO_URL.match(/github\.com[:/]([^/]+)\/([^/.]+)/);
+      if (match) {
+        owner = match[1];
+        repo = match[2];
+      }
+    } else {
+      // For local development, try to parse from git remote
+      try {
+        const remoteUrl = execSync('git config --get remote.origin.url', {
+          encoding: 'utf-8'
+        }).trim();
+        const match = remoteUrl.match(/github\.com[:/]([^/]+)\/([^/.]+)/);
+        if (match) {
+          owner = match[1];
+          repo = match[2].replace(/\.git$/, '');
+        }
+      } catch (gitError) {
+        // If git command fails, use defaults
+        console.warn('Unable to parse git remote, using defaults');
+      }
+    }
 
     // Fetch workflow runs for the evals workflow
     const workflowsUrl = `https://api.github.com/repos/${owner}/${repo}/actions/workflows`;
