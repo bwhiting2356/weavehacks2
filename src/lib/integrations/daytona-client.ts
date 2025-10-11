@@ -61,6 +61,10 @@ export async function createSandboxAndExecute(params: SandboxExecutionParams) {
     await sandbox.start(60);
     console.log('✅ Sandbox started successfully');
 
+    // Get the working directory
+    const workDir = await sandbox.getWorkDir();
+    console.log('📁 Sandbox working directory:', workDir);
+
     // Step 3: Clone repository and checkout branch using GitHub token
     console.log('📦 Step 3: Cloning repository...');
     const repoUrl = process.env.GIT_REPO_URL;
@@ -72,14 +76,15 @@ export async function createSandboxAndExecute(params: SandboxExecutionParams) {
 
     // Inject token into URL for authentication
     const authenticatedUrl = repoUrl.replace('https://github.com/', `https://x-access-token:${githubToken}@github.com/`);
-    const cloneCommand = `git clone ${authenticatedUrl} /workspace && cd /workspace && git checkout ${issue.branchName} || git checkout -b ${issue.branchName}`;
+    const repoDir = `${workDir}/repo`;
+    const cloneCommand = `git clone ${authenticatedUrl} ${repoDir} && cd ${repoDir} && git checkout ${issue.branchName} || git checkout -b ${issue.branchName}`;
     console.log('📝 Executing git clone command...');
     await sandbox.process.executeCommand(cloneCommand);
     console.log('✅ Repository cloned and branch checked out successfully');
 
     // Step 4: Install dependencies
     console.log('📚 Step 4: Installing dependencies...');
-    await sandbox.process.executeCommand('cd /workspace && npm install');
+    await sandbox.process.executeCommand(`cd ${repoDir} && npm install`);
     console.log('✅ Dependencies installed successfully');
 
     // Step 5: Make a dummy commit with timestamp
@@ -90,26 +95,26 @@ export async function createSandboxAndExecute(params: SandboxExecutionParams) {
 
     // Add timestamp to bot-activity.log file
     console.log('📝 Writing to bot-activity.log...');
-    await sandbox.process.executeCommand(`cd /workspace && echo "${timestamp} - ${issue.identifier}: ${issue.title}" >> bot-activity.log`);
+    await sandbox.process.executeCommand(`cd ${repoDir} && echo "${timestamp} - ${issue.identifier}: ${issue.title}" >> bot-activity.log`);
     console.log('✅ Added timestamp to bot-activity.log');
 
     // Configure git
     console.log('⚙️ Configuring git...');
-    await sandbox.process.executeCommand('cd /workspace && git config user.name "Linear Bot" && git config user.email "bot@example.com"');
+    await sandbox.process.executeCommand(`cd ${repoDir} && git config user.name "Linear Bot" && git config user.email "bot@example.com"`);
     console.log('✅ Git configured successfully');
 
     // Stage, commit, and push
     console.log('📝 Staging changes...');
-    await sandbox.process.executeCommand('cd /workspace && git add bot-activity.log');
+    await sandbox.process.executeCommand(`cd ${repoDir} && git add bot-activity.log`);
     console.log('✅ Changes staged');
 
     console.log('📝 Committing changes...');
-    await sandbox.process.executeCommand(`cd /workspace && git commit -m "${commitMessage}"`);
+    await sandbox.process.executeCommand(`cd ${repoDir} && git commit -m "${commitMessage}"`);
     console.log('✅ Changes committed successfully');
 
     // Push to remote (this will need GIT_REPO_URL with auth token)
     console.log('📤 Pushing to remote...');
-    const pushResult = await sandbox.process.executeCommand(`cd /workspace && git push origin ${issue.branchName} 2>&1`);
+    const pushResult = await sandbox.process.executeCommand(`cd ${repoDir} && git push origin ${issue.branchName} 2>&1`);
     console.log('Push result:', pushResult);
 
     if (pushResult.exitCode !== 0) {
@@ -131,7 +136,7 @@ export async function createSandboxAndExecute(params: SandboxExecutionParams) {
     // Authenticate gh CLI first
     console.log('🔐 Authenticating GitHub CLI...');
     await sandbox.process.executeCommand(
-      `cd /workspace && echo "${githubToken}" | gh auth login --with-token`
+      `cd ${repoDir} && echo "${githubToken}" | gh auth login --with-token`
     );
     console.log('✅ GitHub CLI authenticated');
 
@@ -139,7 +144,7 @@ export async function createSandboxAndExecute(params: SandboxExecutionParams) {
     console.log('📝 Executing gh pr create...');
     try {
       const prResponse = await sandbox.process.executeCommand(
-        `cd /workspace && gh pr create --title "${prTitle}" --body "${prBody}" --head ${issue.branchName} --base main 2>&1`
+        `cd ${repoDir} && gh pr create --title "${prTitle}" --body "${prBody}" --head ${issue.branchName} --base main 2>&1`
       );
       console.log('PR command exit code:', prResponse.exitCode);
       console.log('PR creation output:', prResponse.result);
