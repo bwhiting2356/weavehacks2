@@ -144,7 +144,11 @@ export async function createSandboxAndExecute(params: SandboxExecutionParams) {
     console.log('⚙️ Configuring git...');
     await sandbox.process.executeCommand(`git -C "${repoDir}" config user.name "Linear Bot"`);
     await sandbox.process.executeCommand(`git -C "${repoDir}" config user.email "bot@example.com"`);
-    console.log('✅ Git configured successfully');
+
+    // Configure git to use the token for push operations
+    // Set the remote URL to include the token
+    await sandbox.process.executeCommand(`git -C "${repoDir}" remote set-url origin ${authenticatedUrl}`);
+    console.log('✅ Git configured successfully with authenticated remote');
 
     // Stage, commit, and push
     console.log('📝 Staging changes...');
