@@ -1,16 +1,16 @@
-# AG-UI + Mastra Project
+# AI Chat Application with Weave Tracing
 
-A Next.js project combining [AG-UI Protocol](https://github.com/ag-ui-protocol/ag-ui) and [Mastra](https://mastra.ai/) for building AI agents with standardized UI interactions, powered by Google Gemini.
+A Next.js project for building streaming AI chat interfaces powered by Google Gemini with Weave tracing for observability.
 
 ## Features
 
 - **Next.js 14**: React framework with App Router and serverless API routes
-- **Mastra Framework**: TypeScript-native AI agent framework with support for agents, workflows, and tools
-- **AG-UI Protocol**: Standardized protocol for AI agent-to-UI communication
-- **Google Gemini**: Powered by Google's Gemini models
+- **Google Gemini**: Powered by Google's Gemini 2.5 Flash model for fast responses
+- **Weave Tracing**: Full observability and logging via Weights & Biases Weave
 - **Tailwind CSS**: Utility-first CSS framework for styling
-- **Server-Sent Events**: Real-time streaming responses from the agent
+- **Server-Sent Events**: Real-time streaming responses from the AI
 - **TypeScript**: Full type safety and modern JavaScript features
+- **Input Validation**: Zod schema validation for API requests
 - **Vercel Ready**: Optimized for deployment on Vercel
 
 ## Project Structure
@@ -43,7 +43,8 @@ A Next.js project combining [AG-UI Protocol](https://github.com/ag-ui-protocol/a
 ## Prerequisites
 
 - Node.js >= 18.0.0
-- Google API Key (get it from [Google AI Studio](https://makersuite.google.com/app/apikey))
+- Google Gemini API Key (get it from [Google AI Studio](https://makersuite.google.com/app/apikey))
+- Weights & Biases account and API key (for Weave tracing, optional)
 
 ## Setup
 
@@ -57,9 +58,12 @@ A Next.js project combining [AG-UI Protocol](https://github.com/ag-ui-protocol/a
    cp .env.example .env
    ```
 
-   Edit `.env` and add your Google API key:
+   Edit `.env` and add your API keys:
    ```
-   GOOGLE_API_KEY=your_google_api_key_here
+   GOOGLE_GENERATIVE_AI_API_KEY=your_google_api_key_here
+   WANDB_API_KEY=your_wandb_api_key_here  # Optional, for Weave tracing
+   WEAVE_PROJECT_NAME=your_project_name    # Optional, for Weave tracing
+   DB_URL=file:./dev.db
    ```
 
 3. **Run the development server**:
@@ -93,111 +97,64 @@ The easiest way to deploy this app is using [Vercel](https://vercel.com):
 ### Chat Interface
 
 The application includes a ready-to-use chat interface at the root path (`/`). Users can:
-- Send messages to the AI agent
+- Send messages to the AI assistant
 - Receive streaming responses in real-time
-- View conversation history
+- View conversation history with message bubbles
 
 ### API Endpoints
 
 The backend is implemented as Next.js API routes (serverless functions):
 
-- **POST** `/api/agent/stream` - Stream agent responses (AG-UI compatible)
+- **POST** `/api/agent/stream` - Stream AI responses with Server-Sent Events
+
+  Request body:
   ```json
   {
-    "message": "Hello, agent!",
+    "message": "Hello!",
     "conversationId": "optional-conversation-id"
   }
   ```
 
-### Creating Agents
+  Features:
+  - Input validation: Message length 1-10,000 characters
+  - Weave tracing for observability
+  - Streaming SSE responses
+  - Protected by Vercel's built-in DDoS protection
 
-Agents are defined in `src/lib/agents/`. Example:
+### Customizing the Agent
 
-```typescript
-import { Agent } from '@mastra/core';
+The agent is defined in `src/lib/agents/example-agent.ts`. To customize:
 
-export const myAgent = new Agent({
-  name: 'My Agent',
-  instructions: 'You are a helpful assistant.',
-  model: {
-    provider: 'google',
-    name: 'gemini-1.5-flash',
-    toolChoice: 'auto',
-  },
-});
-```
+1. **Change the model**: Update the model name in the agent file
+   ```typescript
+   const model = genAI.getGenerativeModel({ model: 'gemini-1.5-flash' });
+   ```
 
-### Creating Tools
+2. **Modify system instructions**: Add instructions by updating the generation config
+   ```typescript
+   const result = await model.generateContentStream({
+     contents: [{ role: 'user', parts: [{ text: message }] }],
+     systemInstruction: 'You are a helpful assistant that...',
+   });
+   ```
 
-Tools are defined in `src/lib/tools/`. Example:
+3. **Add tools**: Extend the model configuration with function calling
 
-```typescript
-import { createTool } from '@mastra/core';
-import { z } from 'zod';
+## Observability with Weave
 
-export const myTool = createTool({
-  id: 'my-tool',
-  description: 'What this tool does',
-  inputSchema: z.object({
-    input: z.string(),
-  }),
-  outputSchema: z.object({
-    output: z.string(),
-  }),
-  execute: async ({ context }) => {
-    // Tool logic here
-    return { output: context.input };
-  },
-});
-```
+This application includes Weave tracing for monitoring AI interactions:
 
-### Creating Workflows
+- Automatic logging of all AI generation calls
+- Track message inputs, outputs, and latency
+- View traces in your Weights & Biases dashboard
 
-Workflows are defined in `src/lib/workflows/`. They allow you to chain multiple steps together:
-
-```typescript
-import { Workflow, Step } from '@mastra/core';
-
-const myWorkflow = new Workflow({
-  name: 'my-workflow',
-  triggerSchema: {
-    input: { type: 'string' },
-  },
-});
-
-const step1 = new Step({
-  id: 'step1',
-  execute: async ({ context }) => {
-    // Step logic
-    return { result: 'processed' };
-  },
-});
-
-myWorkflow.step(step1).commit();
-```
-
-## Available Models
-
-You can use various Gemini models:
-- `gemini-1.5-flash` (recommended for fast responses)
-- `gemini-1.5-pro` (more capable, slower)
-- `gemini-2.0-flash-exp` (experimental)
-
-Change the model in your agent configuration:
-
-```typescript
-model: {
-  provider: 'google',
-  name: 'gemini-1.5-pro',
-  toolChoice: 'auto',
-}
-```
+To enable Weave, set the required environment variables in your `.env` file.
 
 ## Resources
 
-- [AG-UI Documentation](https://github.com/ag-ui-protocol/ag-ui)
-- [Mastra Documentation](https://mastra.ai/)
-- [Google Gemini API](https://ai.google.dev/)
+- [Google Gemini API Documentation](https://ai.google.dev/)
+- [Weights & Biases Weave](https://weave-docs.wandb.ai/)
+- [Next.js Documentation](https://nextjs.org/docs)
 
 ## License
 

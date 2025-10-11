@@ -1,8 +1,15 @@
 import { NextRequest } from 'next/server';
+import { z } from 'zod';
 import { exampleAgent } from '@/lib/agents/example-agent';
 import { initWeave } from '@/lib/config/weave';
 
 export const runtime = 'nodejs'; // Use Node.js runtime for Mastra compatibility
+
+// Request validation schema
+const requestSchema = z.object({
+  message: z.string().min(1, 'Message cannot be empty').max(10000, 'Message too long'),
+  conversationId: z.string().optional(),
+});
 
 // Initialize Weave once when the route is loaded
 let weaveInitialized = false;
@@ -16,8 +23,26 @@ const initWeaveOnce = async () => {
 export async function POST(request: NextRequest) {
   // Initialize Weave
   await initWeaveOnce();
+
   try {
-    const { message, conversationId } = await request.json();
+    const body = await request.json();
+
+    // Validate request body
+    const validationResult = requestSchema.safeParse(body);
+    if (!validationResult.success) {
+      return new Response(
+        JSON.stringify({
+          error: 'Invalid request',
+          details: validationResult.error.errors
+        }),
+        {
+          status: 400,
+          headers: { 'Content-Type': 'application/json' },
+        }
+      );
+    }
+
+    const { message, conversationId } = validationResult.data;
 
     // Create a ReadableStream for Server-Sent Events
     const stream = new ReadableStream({
@@ -53,6 +78,9 @@ export async function POST(request: NextRequest) {
 
           controller.close();
         } catch (error) {
+          // Log error for debugging
+          console.error('[Stream Error]', error);
+
           // Send error event
           const errorData = {
             type: 'error',
@@ -75,8 +103,14 @@ export async function POST(request: NextRequest) {
       },
     });
   } catch (error) {
+    // Log error for debugging
+    console.error('[API Error]', error);
+
     return new Response(
-      JSON.stringify({ error: 'Failed to process request' }),
+      JSON.stringify({
+        error: 'Failed to process request',
+        message: error instanceof Error ? error.message : 'Unknown error'
+      }),
       {
         status: 500,
         headers: { 'Content-Type': 'application/json' },

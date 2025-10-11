@@ -1,15 +1,13 @@
 import { GoogleGenerativeAI } from '@google/generative-ai';
 import * as weave from 'weave';
 
-const genAI = new GoogleGenerativeAI(process.env.GOOGLE_GENERATIVE_AI_API_KEY || '');
+export const genAI = new GoogleGenerativeAI(process.env.GOOGLE_GENERATIVE_AI_API_KEY || '');
 const model = genAI.getGenerativeModel({ model: 'gemini-2.5-flash' });
 
-// Wrap the initial call with Weave tracing
 const initiateStream = weave.op(async function initiateStream(message: string) {
   return await model.generateContentStream(message);
 });
 
-// Streaming function that uses the traced initiation
 async function* generateStream(message: string) {
   const result = await initiateStream(message);
 
@@ -22,7 +20,6 @@ async function* generateStream(message: string) {
     }
   }
 
-  // Log the complete response with Weave
   await weave.op(async function logComplete(msg: string, response: string) {
     return { message: msg, response, timestamp: new Date().toISOString() };
   })(message, fullResponse);
