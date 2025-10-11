@@ -80,7 +80,9 @@ export async function createSandboxAndExecute(params: SandboxExecutionParams) {
 
     // Clone the repository
     console.log('📝 Cloning repository...');
-    const cloneResult = await sandbox.process.executeCommand(`git clone ${authenticatedUrl} ${repoDir} 2>&1`);
+    console.log('Authenticated URL:', authenticatedUrl.replace(githubToken, 'REDACTED'));
+    console.log('Target directory:', repoDir);
+    const cloneResult = await sandbox.process.executeCommand(`git clone ${authenticatedUrl} ${repoDir}`);
     console.log('Clone result:', cloneResult);
 
     if (cloneResult.exitCode !== 0) {
@@ -91,7 +93,7 @@ export async function createSandboxAndExecute(params: SandboxExecutionParams) {
     // Checkout or create the branch
     console.log('📝 Checking out branch...');
     const checkoutResult = await sandbox.process.executeCommand(
-      `cd ${repoDir} && (git checkout ${issue.branchName} 2>/dev/null || git checkout -b ${issue.branchName}) 2>&1`
+      `cd ${repoDir} && (git checkout ${issue.branchName} || git checkout -b ${issue.branchName})`
     );
     console.log('Checkout result:', checkoutResult);
 
@@ -132,7 +134,7 @@ export async function createSandboxAndExecute(params: SandboxExecutionParams) {
 
     // Push to remote (this will need GIT_REPO_URL with auth token)
     console.log('📤 Pushing to remote...');
-    const pushResult = await sandbox.process.executeCommand(`cd ${repoDir} && git push origin ${issue.branchName} 2>&1`);
+    const pushResult = await sandbox.process.executeCommand(`cd ${repoDir} && git push origin ${issue.branchName}`);
     console.log('Push result:', pushResult);
 
     if (pushResult.exitCode !== 0) {
@@ -162,7 +164,7 @@ export async function createSandboxAndExecute(params: SandboxExecutionParams) {
     console.log('📝 Executing gh pr create...');
     try {
       const prResponse = await sandbox.process.executeCommand(
-        `cd ${repoDir} && gh pr create --title "${prTitle}" --body "${prBody}" --head ${issue.branchName} --base main 2>&1`
+        `cd ${repoDir} && gh pr create --title "${prTitle}" --body "${prBody}" --head ${issue.branchName} --base main`
       );
       console.log('PR command exit code:', prResponse.exitCode);
       console.log('PR creation output:', prResponse.result);
