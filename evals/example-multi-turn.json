@@ -14,5 +14,5 @@
       "content": "What's the population of that city?"
     }
   ],
-  "expectedResponse": "Paris has a population of approximately 2.2 million people within the city limits, and about 12 million in the metropolitan area."
+  "criteria": "The response should demonstrate understanding of context by referring to Paris (the city mentioned in the previous conversation). It should provide a reasonable population estimate for Paris, distinguishing between the city proper and the metropolitan area if appropriate."
 }

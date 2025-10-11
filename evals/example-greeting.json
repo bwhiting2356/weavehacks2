@@ -6,5 +6,5 @@
       "content": "Hello! How are you today?"
     }
   ],
-  "expectedResponse": "Hello! I'm doing well, thank you for asking. How can I help you today?"
+  "criteria": "The response should be friendly and welcoming. It should acknowledge the greeting and offer to help the user. The tone should be professional but warm."
 }

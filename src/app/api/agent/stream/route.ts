@@ -7,9 +7,16 @@ export const runtime = 'nodejs'; // Use Node.js runtime for Mastra compatibility
 
 // Request validation schema
 const requestSchema = z.object({
-  message: z.string().min(1, 'Message cannot be empty').max(10000, 'Message too long'),
+  message: z.string().min(1, 'Message cannot be empty').max(10000, 'Message too long').optional(),
+  messages: z.array(z.object({
+    role: z.enum(['user', 'assistant']),
+    content: z.string(),
+  })).optional(),
   conversationId: z.string().optional(),
-});
+}).refine(
+  data => data.message || data.messages,
+  { message: 'Either message or messages must be provided' }
+);
 
 // Initialize Weave once when the route is loaded
 let weaveInitialized = false;
@@ -42,7 +49,10 @@ export async function POST(request: NextRequest) {
       );
     }
 
-    const { message, conversationId } = validationResult.data;
+    const { message, messages, conversationId } = validationResult.data;
+
+    // Convert single message to message array format if needed
+    const messageHistory = messages || [{ role: 'user' as const, content: message! }];
 
     // Create a ReadableStream for Server-Sent Events
     const stream = new ReadableStream({
@@ -53,7 +63,7 @@ export async function POST(request: NextRequest) {
           // Stream response from the agent
           let fullContent = '';
 
-          for await (const chunk of exampleAgent.generateStream(message)) {
+          for await (const chunk of exampleAgent.generateStream(messageHistory)) {
             fullContent += chunk;
 
             // Send chunk event

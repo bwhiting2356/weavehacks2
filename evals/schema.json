@@ -28,10 +28,10 @@
       },
       "minItems": 1
     },
-    "expectedResponse": {
+    "criteria": {
       "type": "string",
-      "description": "The expected LLM output for this conversation"
+      "description": "Description of what a good response should contain or accomplish"
     }
   },
-  "required": ["name", "messages", "expectedResponse"]
+  "required": ["name", "messages", "criteria"]
 }

@@ -1,0 +1,33 @@
+name: Run Evals
+
+on:
+  push:
+    branches:
+      - main
+      - evals
+  pull_request:
+
+jobs:
+  evals:
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Checkout code
+        uses: actions/checkout@v4
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: '18'
+          cache: 'npm'
+
+      - name: Install dependencies
+        run: npm ci
+
+      - name: Run evals
+        env:
+          GOOGLE_GENERATIVE_AI_API_KEY: ${{ secrets.GOOGLE_GENERATIVE_AI_API_KEY }}
+          WANDB_API_KEY: ${{ secrets.WANDB_API_KEY }}
+          WEAVE_PROJECT_NAME: ${{ secrets.WEAVE_PROJECT_NAME }}
+          DB_URL: file:./dev.db
+        run: npm run evals
