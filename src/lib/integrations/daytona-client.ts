@@ -77,10 +77,28 @@ export async function createSandboxAndExecute(params: SandboxExecutionParams) {
     // Inject token into URL for authentication
     const authenticatedUrl = repoUrl.replace('https://github.com/', `https://x-access-token:${githubToken}@github.com/`);
     const repoDir = `${workDir}/repo`;
-    const cloneCommand = `git clone ${authenticatedUrl} ${repoDir} && cd ${repoDir} && git checkout ${issue.branchName} || git checkout -b ${issue.branchName}`;
-    console.log('📝 Executing git clone command...');
-    await sandbox.process.executeCommand(cloneCommand);
-    console.log('✅ Repository cloned and branch checked out successfully');
+
+    // Clone the repository
+    console.log('📝 Cloning repository...');
+    const cloneResult = await sandbox.process.executeCommand(`git clone ${authenticatedUrl} ${repoDir} 2>&1`);
+    console.log('Clone result:', cloneResult);
+
+    if (cloneResult.exitCode !== 0) {
+      throw new Error(`Git clone failed with exit code ${cloneResult.exitCode}: ${cloneResult.result}`);
+    }
+    console.log('✅ Repository cloned successfully');
+
+    // Checkout or create the branch
+    console.log('📝 Checking out branch...');
+    const checkoutResult = await sandbox.process.executeCommand(
+      `cd ${repoDir} && (git checkout ${issue.branchName} 2>/dev/null || git checkout -b ${issue.branchName}) 2>&1`
+    );
+    console.log('Checkout result:', checkoutResult);
+
+    if (checkoutResult.exitCode !== 0) {
+      throw new Error(`Git checkout failed with exit code ${checkoutResult.exitCode}: ${checkoutResult.result}`);
+    }
+    console.log('✅ Branch checked out successfully');
 
     // Step 4: Install dependencies
     console.log('📚 Step 4: Installing dependencies...');
