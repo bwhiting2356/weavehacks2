@@ -36,6 +36,15 @@ export default function AgentChat() {
     setInput('');
     setIsLoading(true);
 
+    // Create placeholder message for streaming
+    const assistantMessageId = (Date.now() + 1).toString();
+    const placeholderMessage: Message = {
+      id: assistantMessageId,
+      role: 'assistant',
+      content: '',
+    };
+    setMessages((prev) => [...prev, placeholderMessage]);
+
     try {
       const response = await fetch('/api/agent/stream', {
         method: 'POST',
@@ -54,7 +63,6 @@ export default function AgentChat() {
 
       const reader = response.body?.getReader();
       const decoder = new TextDecoder();
-      let assistantMessage = '';
 
       if (reader) {
         while (true) {
@@ -67,12 +75,22 @@ export default function AgentChat() {
           for (const line of lines) {
             if (line.startsWith('data: ')) {
               const data = line.slice(6);
-              console.log('Received data:', data);
               try {
                 const parsed = JSON.parse(data);
-                console.log('Parsed data:', parsed);
                 if (parsed.type === 'text' && parsed.content) {
-                  assistantMessage = parsed.content;
+                  // Update the assistant message in real-time
+                  setMessages((prev) =>
+                    prev.map((msg) =>
+                      msg.id === assistantMessageId
+                        ? { ...msg, content: parsed.content }
+                        : msg
+                    )
+                  );
+                } else if (parsed.type === 'done') {
+                  // Streaming is complete
+                  break;
+                } else if (parsed.type === 'error') {
+                  throw new Error(parsed.error || 'Unknown error');
                 }
               } catch (e) {
                 console.error('Parse error:', e);
@@ -81,23 +99,16 @@ export default function AgentChat() {
           }
         }
       }
-
-      if (assistantMessage) {
-        const aiMessage: Message = {
-          id: (Date.now() + 1).toString(),
-          role: 'assistant',
-          content: assistantMessage,
-        };
-        setMessages((prev) => [...prev, aiMessage]);
-      }
     } catch (error) {
       console.error('Error sending message:', error);
-      const errorMessage: Message = {
-        id: (Date.now() + 1).toString(),
-        role: 'assistant',
-        content: 'Sorry, there was an error processing your request.',
-      };
-      setMessages((prev) => [...prev, errorMessage]);
+      // Update the placeholder message with error
+      setMessages((prev) =>
+        prev.map((msg) =>
+          msg.id === assistantMessageId
+            ? { ...msg, content: 'Sorry, there was an error processing your request.' }
+            : msg
+        )
+      );
     } finally {
       setIsLoading(false);
     }
@@ -126,21 +137,18 @@ export default function AgentChat() {
                   : 'bg-gray-200 dark:bg-gray-700 text-gray-900 dark:text-gray-100'
               }`}
             >
-              <p className="whitespace-pre-wrap">{message.content}</p>
+              {message.content ? (
+                <p className="whitespace-pre-wrap">{message.content}</p>
+              ) : (
+                <div className="flex space-x-2">
+                  <div className="w-2 h-2 bg-gray-500 rounded-full animate-bounce" />
+                  <div className="w-2 h-2 bg-gray-500 rounded-full animate-bounce delay-100" />
+                  <div className="w-2 h-2 bg-gray-500 rounded-full animate-bounce delay-200" />
+                </div>
+              )}
             </div>
           </div>
         ))}
-        {isLoading && (
-          <div className="flex justify-start">
-            <div className="bg-gray-200 dark:bg-gray-700 rounded-lg px-4 py-2">
-              <div className="flex space-x-2">
-                <div className="w-2 h-2 bg-gray-500 rounded-full animate-bounce" />
-                <div className="w-2 h-2 bg-gray-500 rounded-full animate-bounce delay-100" />
-                <div className="w-2 h-2 bg-gray-500 rounded-full animate-bounce delay-200" />
-              </div>
-            </div>
-          </div>
-        )}
         <div ref={messagesEndRef} />
       </div>
 

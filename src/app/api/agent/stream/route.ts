@@ -25,33 +25,41 @@ export async function POST(request: NextRequest) {
         const encoder = new TextEncoder();
 
         try {
-          // Generate response from the agent
-          const response = await exampleAgent.generate(message);
+          // Stream response from the agent
+          let fullContent = '';
 
-          // Send message event
-          const messageData = {
-            type: 'text',
-            content: response.text,
-            conversationId,
-          };
-          controller.enqueue(
-            encoder.encode(`event: message\ndata: ${JSON.stringify(messageData)}\n\n`)
-          );
+          for await (const chunk of exampleAgent.generateStream(message)) {
+            fullContent += chunk;
+
+            // Send chunk event
+            const chunkData = {
+              type: 'text',
+              content: fullContent,
+              conversationId,
+            };
+            controller.enqueue(
+              encoder.encode(`data: ${JSON.stringify(chunkData)}\n\n`)
+            );
+          }
 
           // Send done event
-          const doneData = { conversationId };
+          const doneData = {
+            type: 'done',
+            conversationId
+          };
           controller.enqueue(
-            encoder.encode(`event: done\ndata: ${JSON.stringify(doneData)}\n\n`)
+            encoder.encode(`data: ${JSON.stringify(doneData)}\n\n`)
           );
 
           controller.close();
         } catch (error) {
           // Send error event
           const errorData = {
+            type: 'error',
             error: error instanceof Error ? error.message : 'Unknown error',
           };
           controller.enqueue(
-            encoder.encode(`event: error\ndata: ${JSON.stringify(errorData)}\n\n`)
+            encoder.encode(`data: ${JSON.stringify(errorData)}\n\n`)
           );
           controller.close();
         }
