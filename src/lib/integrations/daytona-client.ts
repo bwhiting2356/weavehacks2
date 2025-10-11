@@ -42,7 +42,11 @@ export async function createSandboxAndExecute(params: SandboxExecutionParams) {
 
     await addCommentToIssue(
       issue.id,
-      `✅ Development environment ready!\n\nDaytona Sandbox ID: \`${sandbox.id}\`\n\nStarting work...`
+      '🤖 **Bot activated!** Development environment ready!\n\n' +
+      `Branch: \`${issue.branchName}\`\n` +
+      `Daytona Sandbox: \`${sandbox.id}\`\n` +
+      (weaveTraceUrl ? `Weave Trace: ${weaveTraceUrl}\n` : '') +
+      '\nStarting work...'
     );
 
     // Step 2: Start the sandbox (with 60 second timeout)

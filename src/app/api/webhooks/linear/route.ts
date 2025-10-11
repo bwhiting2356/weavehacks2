@@ -1,6 +1,10 @@
-import { NextRequest, NextResponse } from 'next/server';
+import { NextRequest, NextResponse, after } from 'next/server';
 import { getIssueById, addCommentToIssue, extractWeaveTraceUrl } from '@/lib/integrations/linear-client';
 import { createSandboxAndExecute } from '@/lib/integrations/daytona-client';
+
+// Configure maximum duration for background tasks (in seconds)
+// Sandbox creation, git operations, and PR creation can take a while
+export const maxDuration = 300; // 5 minutes (max for Hobby plan with fluid compute)
 
 // Linear webhook payload types
 interface LinearWebhookPayload {
@@ -104,42 +108,33 @@ export async function POST(request: NextRequest) {
 
     console.log('🔗 Weave trace:', weaveTraceUrl || 'Not found');
 
-    // Add initial comment to Linear and return immediately
-    await addCommentToIssue(
-      issue.id,
-      '🤖 **Bot activated!** Creating development environment...\n\n' +
-      `Branch: \`${issue.branchName}\`\n` +
-      (weaveTraceUrl ? `Weave Trace: ${weaveTraceUrl}\n` : '') +
-      '\nSandbox creation started. Claude Code will post updates as it works.'
-    );
+    // Use Next.js after() to run sandbox creation in the background
+    // This ensures the work completes even after the response is sent
+    after(async () => {
+      try {
+        await createSandboxAndExecute({
+          issue,
+          weaveTraceUrl,
+        });
+      } catch (error: any) {
+        console.error('❌ Error in sandbox execution:', error);
+        try {
+          await addCommentToIssue(
+            issue.id,
+            `❌ **Error during setup:** ${error.message}`
+          );
+        } catch (e) {
+          console.error('Failed to post error comment:', e);
+        }
+      }
+    });
 
     // Return response immediately
-    const response = NextResponse.json({
+    return NextResponse.json({
       message: 'Webhook processed successfully',
       issueId: issue.id,
       identifier: issue.identifier,
     });
-
-    // Trigger Daytona sandbox creation and execution (fire-and-forget)
-    // This runs after the response is sent, but may not complete in serverless
-    // TODO: Move this to a proper queue system or have sandbox report back
-    createSandboxAndExecute({
-      issue,
-      weaveTraceUrl,
-    }).catch(async (error) => {
-      console.error('❌ Error in sandbox execution:', error);
-      // Try to post error, but might not work in serverless
-      try {
-        await addCommentToIssue(
-          issue.id,
-          `❌ **Error during setup:** ${error.message}`
-        );
-      } catch (e) {
-        console.error('Failed to post error comment:', e);
-      }
-    });
-
-    return response;
 
   } catch (error) {
     console.error('Error processing Linear webhook:', error);
