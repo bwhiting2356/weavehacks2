@@ -1,4 +1,5 @@
-import { NextRequest, NextResponse, after } from 'next/server';
+import { NextRequest, NextResponse } from 'next/server';
+import { waitUntil } from '@vercel/functions';
 import { getIssueById, addCommentToIssue, extractWeaveTraceUrl } from '@/lib/integrations/linear-client';
 import { createSandboxAndExecute } from '@/lib/integrations/daytona-client';
 
@@ -108,26 +109,28 @@ export async function POST(request: NextRequest) {
 
     console.log('🔗 Weave trace:', weaveTraceUrl || 'Not found');
 
-    // Use Next.js after() to run sandbox creation in the background
+    // Use Vercel's waitUntil() to run sandbox creation in the background
     // This ensures the work completes even after the response is sent
-    after(async () => {
-      try {
-        await createSandboxAndExecute({
-          issue,
-          weaveTraceUrl,
-        });
-      } catch (error: any) {
-        console.error('❌ Error in sandbox execution:', error);
+    waitUntil(
+      (async () => {
         try {
-          await addCommentToIssue(
-            issue.id,
-            `❌ **Error during setup:** ${error.message}`
-          );
-        } catch (e) {
-          console.error('Failed to post error comment:', e);
+          await createSandboxAndExecute({
+            issue,
+            weaveTraceUrl,
+          });
+        } catch (error: any) {
+          console.error('❌ Error in sandbox execution:', error);
+          try {
+            await addCommentToIssue(
+              issue.id,
+              `❌ **Error during setup:** ${error.message}`
+            );
+          } catch (e) {
+            console.error('Failed to post error comment:', e);
+          }
         }
-      }
-    });
+      })()
+    );
 
     // Return response immediately
     return NextResponse.json({

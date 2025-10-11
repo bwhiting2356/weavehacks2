@@ -1,5 +1,6 @@
 import { readdir, readFile } from 'fs/promises';
 import { join } from 'path';
+import { Eval, EvalResult } from '../src/lib/types/evals';
 
 // Load environment variables from .env file
 async function loadEnv() {
@@ -21,26 +22,6 @@ async function loadEnv() {
   } catch (error) {
     console.error('Warning: Could not load .env file');
   }
-}
-
-interface EvalMessage {
-  role: 'user' | 'assistant';
-  content: string;
-}
-
-interface Eval {
-  name: string;
-  messages: EvalMessage[];
-  criteria: string;
-}
-
-interface EvalResult {
-  name: string;
-  passed: boolean;
-  actualResponse: string;
-  criteria: string;
-  judgeReasoning: string;
-  error?: string;
 }
 
 async function loadEvals(): Promise<Eval[]> {
