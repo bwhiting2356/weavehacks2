@@ -96,7 +96,7 @@ export async function createSandboxAndExecute(params: SandboxExecutionParams) {
     console.log('📝 Checking out branch...');
     // First try to checkout existing branch using -C flag to specify directory
     const checkoutResult = await sandbox.process.executeCommand(
-      `git -C ${repoDir} checkout ${issue.branchName}`
+      `git -C "${repoDir}" checkout ${issue.branchName}`
     );
     console.log('Checkout result:', checkoutResult);
 
@@ -104,7 +104,7 @@ export async function createSandboxAndExecute(params: SandboxExecutionParams) {
     if (checkoutResult.exitCode !== 0) {
       console.log('Branch does not exist, creating new branch...');
       const createBranchResult = await sandbox.process.executeCommand(
-        `git -C ${repoDir} checkout -b ${issue.branchName}`
+        `git -C "${repoDir}" checkout -b ${issue.branchName}`
       );
       console.log('Create branch result:', createBranchResult);
 
@@ -132,22 +132,22 @@ export async function createSandboxAndExecute(params: SandboxExecutionParams) {
 
     // Configure git
     console.log('⚙️ Configuring git...');
-    await sandbox.process.executeCommand(`git -C ${repoDir} config user.name "Linear Bot"`);
-    await sandbox.process.executeCommand(`git -C ${repoDir} config user.email "bot@example.com"`);
+    await sandbox.process.executeCommand(`git -C "${repoDir}" config user.name "Linear Bot"`);
+    await sandbox.process.executeCommand(`git -C "${repoDir}" config user.email "bot@example.com"`);
     console.log('✅ Git configured successfully');
 
     // Stage, commit, and push
     console.log('📝 Staging changes...');
-    await sandbox.process.executeCommand(`git -C ${repoDir} add bot-activity.log`);
+    await sandbox.process.executeCommand(`git -C "${repoDir}" add bot-activity.log`);
     console.log('✅ Changes staged');
 
     console.log('📝 Committing changes...');
-    await sandbox.process.executeCommand(`git -C ${repoDir} commit -m "${commitMessage}"`);
+    await sandbox.process.executeCommand(`git -C "${repoDir}" commit -m "${commitMessage}"`);
     console.log('✅ Changes committed successfully');
 
     // Push to remote (this will need GIT_REPO_URL with auth token)
     console.log('📤 Pushing to remote...');
-    const pushResult = await sandbox.process.executeCommand(`git -C ${repoDir} push origin ${issue.branchName}`);
+    const pushResult = await sandbox.process.executeCommand(`git -C "${repoDir}" push origin ${issue.branchName}`);
     console.log('Push result:', pushResult);
 
     if (pushResult.exitCode !== 0) {
