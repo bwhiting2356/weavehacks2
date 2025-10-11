@@ -140,14 +140,6 @@ The agent is defined in `src/lib/agents/example-agent.ts`. To customize:
 
 3. **Add tools**: Extend the model configuration with function calling
 
-### Available Gemini Models
-
-Current stable models (as of 2025):
-- `gemini-2.5-flash` - Fast, efficient responses (currently used)
-- `gemini-2.5-pro` - Most capable model, higher quality responses
-- `gemini-2.5-flash-lite` - Ultra-fast, lightweight model
-- `gemini-2.0-flash` - Previous generation fast model
-
 ## Observability with Weave
 
 This application includes Weave tracing for monitoring AI interactions:
