@@ -109,7 +109,12 @@ export async function createSandboxAndExecute(params: SandboxExecutionParams) {
 
     // Push to remote (this will need GIT_REPO_URL with auth token)
     console.log('📤 Pushing to remote...');
-    await sandbox.process.executeCommand(`cd /workspace && git push origin ${issue.branchName}`);
+    const pushResult = await sandbox.process.executeCommand(`cd /workspace && git push origin ${issue.branchName} 2>&1`);
+    console.log('Push result:', pushResult);
+
+    if (pushResult.exitCode !== 0) {
+      throw new Error(`Git push failed with exit code ${pushResult.exitCode}: ${pushResult.result}`);
+    }
     console.log('✅ Changes pushed to branch successfully');
 
     await addCommentToIssue(
@@ -136,8 +141,12 @@ export async function createSandboxAndExecute(params: SandboxExecutionParams) {
       const prResponse = await sandbox.process.executeCommand(
         `cd /workspace && gh pr create --title "${prTitle}" --body "${prBody}" --head ${issue.branchName} --base main 2>&1`
       );
-      console.log('✅ Pull request created successfully');
+      console.log('PR command exit code:', prResponse.exitCode);
       console.log('PR creation output:', prResponse.result);
+
+      if (prResponse.exitCode !== 0) {
+        throw new Error(`gh pr create failed with exit code ${prResponse.exitCode}: ${prResponse.result}`);
+      }
 
       // Extract PR URL from the output (gh outputs the URL)
       const prUrl = prResponse.result.trim().split('\n').find((line: string) => line.startsWith('https://'));
