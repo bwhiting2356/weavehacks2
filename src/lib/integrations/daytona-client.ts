@@ -76,13 +76,15 @@ export async function createSandboxAndExecute(params: SandboxExecutionParams) {
 
     // Inject token into URL for authentication
     const authenticatedUrl = repoUrl.replace('https://github.com/', `https://x-access-token:${githubToken}@github.com/`);
-    const repoDir = `${workDir}/repo`;
+    const repoName = repoUrl.split('/').pop()?.replace('.git', '') || 'repo';
+    const repoDir = `${workDir}/${repoName}`;
 
-    // Clone the repository
+    // Clone the repository (it will use the default repo name)
     console.log('📝 Cloning repository...');
     console.log('Authenticated URL:', authenticatedUrl.replace(githubToken, 'REDACTED'));
-    console.log('Target directory:', repoDir);
-    const cloneResult = await sandbox.process.executeCommand(`git clone ${authenticatedUrl} ${repoDir}`);
+    console.log('Working directory:', workDir);
+    console.log('Expected repo directory:', repoDir);
+    const cloneResult = await sandbox.process.executeCommand(`cd ${workDir} && git clone ${authenticatedUrl}`);
     console.log('Clone result:', cloneResult);
 
     if (cloneResult.exitCode !== 0) {
