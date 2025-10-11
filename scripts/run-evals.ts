@@ -1,27 +1,10 @@
 import { readdir, readFile } from 'fs/promises';
 import { join } from 'path';
+import { config } from 'dotenv';
+import { resolve } from 'path';
 
 // Load environment variables from .env file
-async function loadEnv() {
-  try {
-    const envPath = join(process.cwd(), '.env');
-    const envContent = await readFile(envPath, 'utf-8');
-    const lines = envContent.split('\n');
-
-    for (const line of lines) {
-      const trimmed = line.trim();
-      if (trimmed && !trimmed.startsWith('#')) {
-        const [key, ...valueParts] = trimmed.split('=');
-        if (key && valueParts.length > 0) {
-          const value = valueParts.join('=').trim();
-          process.env[key.trim()] = value;
-        }
-      }
-    }
-  } catch (error) {
-    console.error('Warning: Could not load .env file');
-  }
-}
+config({ path: resolve(__dirname, '../.env') });
 
 interface EvalMessage {
   role: 'user' | 'assistant';
@@ -149,9 +132,6 @@ async function runEval(exampleAgent: any, genAI: any, evalData: Eval): Promise<E
 
 async function main() {
   console.log('🧪 Running evals...\n');
-
-  // Load environment variables first
-  await loadEnv();
 
   // Import agent after env is loaded
   const { exampleAgent, genAI } = await import('../src/lib/agents/example-agent');

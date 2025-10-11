@@ -1,4 +1,15 @@
-# Linear Integration Setup Guide
+# Linear Bot with Daytona Integration
+
+This project is a Linear bot that automatically creates development sandboxes using Daytona when issues are assigned. The bot clones the repository, sets up the environment, and prepares for automated task implementation using Claude Code.
+
+## Project Overview
+
+When you assign a Linear issue to yourself, this bot:
+- Creates a Daytona sandbox environment
+- Clones the repository and checks out the Linear branch
+- Installs dependencies
+- Prepares for Claude Code to implement the task
+- Updates the Linear issue with progress comments
 
 ## ✅ What's Been Configured
 
