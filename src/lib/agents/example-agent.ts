@@ -4,32 +4,34 @@ import * as weave from 'weave';
 const genAI = new GoogleGenerativeAI(process.env.GOOGLE_GENERATIVE_AI_API_KEY || '');
 const model = genAI.getGenerativeModel({ model: 'gemini-2.5-flash' });
 
-// Wrap the generate function with Weave tracing
-const generateWithTrace = weave.op(async function generate(message: string) {
-  const result = await model.generateContent(message);
-  const response = result.response;
-  const text = response.text();
-
-  return { text };
+// Wrap the initial call with Weave tracing
+const initiateStream = weave.op(async function initiateStream(message: string) {
+  return await model.generateContentStream(message);
 });
 
-// Streaming version
+// Streaming function that uses the traced initiation
 async function* generateStream(message: string) {
-  const result = await model.generateContentStream(message);
+  const result = await initiateStream(message);
 
+  let fullResponse = '';
   for await (const chunk of result.stream) {
     const text = chunk.text();
     if (text) {
+      fullResponse += text;
       yield text;
     }
   }
+
+  // Log the complete response with Weave
+  await weave.op(async function logComplete(msg: string, response: string) {
+    return { message: msg, response, timestamp: new Date().toISOString() };
+  })(message, fullResponse);
 }
 
 export const exampleAgent = {
   name: 'Example Agent',
   instructions: 'You are a helpful AI assistant that can help users with various tasks.',
 
-  generate: generateWithTrace,
   generateStream: generateStream,
 };
 
