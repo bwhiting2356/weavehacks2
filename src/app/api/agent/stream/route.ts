@@ -1,9 +1,21 @@
 import { NextRequest } from 'next/server';
 import { exampleAgent } from '@/lib/agents/example-agent';
+import { initWeave } from '@/lib/config/weave';
 
 export const runtime = 'nodejs'; // Use Node.js runtime for Mastra compatibility
 
+// Initialize Weave once when the route is loaded
+let weaveInitialized = false;
+const initWeaveOnce = async () => {
+  if (!weaveInitialized) {
+    await initWeave();
+    weaveInitialized = true;
+  }
+};
+
 export async function POST(request: NextRequest) {
+  // Initialize Weave
+  await initWeaveOnce();
   try {
     const { message, conversationId } = await request.json();
 
