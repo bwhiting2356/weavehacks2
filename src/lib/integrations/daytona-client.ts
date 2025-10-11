@@ -156,7 +156,12 @@ export async function createSandboxAndExecute(params: SandboxExecutionParams) {
     console.log('✅ Changes staged');
 
     console.log('📝 Committing changes...');
-    await sandbox.process.executeCommand(`git -C "${repoDir}" commit -m "${commitMessage}"`);
+    const commitResult = await sandbox.process.executeCommand(`git -C "${repoDir}" commit -m "${commitMessage}"`);
+    console.log('Commit result:', commitResult);
+
+    if (commitResult.exitCode !== 0) {
+      throw new Error(`Git commit failed with exit code ${commitResult.exitCode}: ${commitResult.result}`);
+    }
     console.log('✅ Changes committed successfully');
 
     // Push to remote (this will need GIT_REPO_URL with auth token)
