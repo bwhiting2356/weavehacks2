@@ -6,6 +6,7 @@ interface Message {
   id: string;
   role: 'user' | 'assistant';
   content: string;
+  traceUrl?: string;
 }
 
 export default function AgentChat() {
@@ -13,6 +14,7 @@ export default function AgentChat() {
   const [input, setInput] = useState('');
   const [isLoading, setIsLoading] = useState(false);
   const messagesEndRef = useRef<HTMLDivElement>(null);
+  const inputRef = useRef<HTMLInputElement>(null);
 
   const scrollToBottom = () => {
     messagesEndRef.current?.scrollIntoView({ behavior: 'smooth' });
@@ -21,6 +23,18 @@ export default function AgentChat() {
   useEffect(() => {
     scrollToBottom();
   }, [messages]);
+
+  useEffect(() => {
+    inputRef.current?.focus();
+  }, [isLoading]);
+
+  const copyToClipboard = async (text: string) => {
+    try {
+      await navigator.clipboard.writeText(text);
+    } catch (err) {
+      console.error('Failed to copy:', err);
+    }
+  };
 
   const sendMessage = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -87,7 +101,16 @@ export default function AgentChat() {
                     )
                   );
                 } else if (parsed.type === 'done') {
-                  // Streaming is complete
+                  // Streaming is complete, update trace URL if available
+                  if (parsed.traceUrl) {
+                    setMessages((prev) =>
+                      prev.map((msg) =>
+                        msg.id === assistantMessageId
+                          ? { ...msg, traceUrl: parsed.traceUrl }
+                          : msg
+                      )
+                    );
+                  }
                   break;
                 } else if (parsed.type === 'error') {
                   throw new Error(parsed.error || 'Unknown error');
@@ -126,8 +149,8 @@ export default function AgentChat() {
         {messages.map((message) => (
           <div
             key={message.id}
-            className={`flex ${
-              message.role === 'user' ? 'justify-end' : 'justify-start'
+            className={`flex flex-col ${
+              message.role === 'user' ? 'items-end' : 'items-start'
             }`}
           >
             <div
@@ -147,6 +170,25 @@ export default function AgentChat() {
                 </div>
               )}
             </div>
+            {message.role === 'assistant' && message.traceUrl && (
+              <div className="flex gap-2 mt-1">
+                <button
+                  onClick={() => copyToClipboard(message.traceUrl!)}
+                  className="text-xs px-2 py-1 bg-gray-300 dark:bg-gray-600 text-gray-700 dark:text-gray-300 rounded hover:bg-gray-400 dark:hover:bg-gray-500 transition-colors"
+                  title="Copy trace URL"
+                >
+                  Copy Trace
+                </button>
+                <a
+                  href={message.traceUrl}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="text-xs px-2 py-1 bg-blue-300 dark:bg-blue-600 text-blue-700 dark:text-blue-100 rounded hover:bg-blue-400 dark:hover:bg-blue-500 transition-colors"
+                >
+                  View Trace
+                </a>
+              </div>
+            )}
           </div>
         ))}
         <div ref={messagesEndRef} />
@@ -159,6 +201,7 @@ export default function AgentChat() {
       >
         <div className="flex space-x-2">
           <input
+            ref={inputRef}
             type="text"
             value={input}
             onChange={(e) => setInput(e.target.value)}

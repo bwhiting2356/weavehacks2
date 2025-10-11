@@ -62,8 +62,16 @@ export async function POST(request: NextRequest) {
         try {
           // Stream response from the agent
           let fullContent = '';
+          let traceUrl: string | undefined;
 
-          for await (const chunk of exampleAgent.generateStream(messageHistory)) {
+          for await (const chunk of exampleAgent.generateStream(messageHistory, undefined, conversationId)) {
+            // Check if chunk is a trace URL object
+            if (typeof chunk === 'object' && chunk.type === 'trace_url') {
+              traceUrl = chunk.url;
+              continue;
+            }
+
+            // Otherwise it's a text chunk
             fullContent += chunk;
 
             // Send chunk event
@@ -77,10 +85,11 @@ export async function POST(request: NextRequest) {
             );
           }
 
-          // Send done event
+          // Send done event with trace URL
           const doneData = {
             type: 'done',
-            conversationId
+            conversationId,
+            traceUrl,
           };
           controller.enqueue(
             encoder.encode(`data: ${JSON.stringify(doneData)}\n\n`)
