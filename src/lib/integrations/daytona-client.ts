@@ -182,8 +182,9 @@ PROMPTEOF`
     }
 
     // Run Claude CLI in headless mode - source bash profile to get PATH
+    // Use single quotes in the inner command to avoid escaping issues
     const claudeResult = await sandbox.process.executeCommand(
-      `bash -c "source ~/.bashrc 2>/dev/null || source ~/.bash_profile 2>/dev/null || true && cd ${repoDir} && claude -p \\"$(cat ${promptFile})\\" --permission-mode acceptEdits"`
+      `bash -c 'source ~/.bashrc 2>/dev/null || source ~/.bash_profile 2>/dev/null || true && cd ${repoDir} && claude -p "$(cat ${promptFile})" --permission-mode acceptEdits'`
     );
 
     console.log('✅ Claude Code finished');
