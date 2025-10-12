@@ -41,14 +41,12 @@ export async function createSandboxAndExecute(params: SandboxExecutionParams) {
     const githubToken = process.env.GITHUB_TOKEN.trim();
     const repoUrl = process.env.GIT_REPO_URL.trim();
 
-    // Create sandbox with all necessary environment variables
+    // Create sandbox with GitHub token for git operations
     sandbox = await daytona.create({
       language: 'typescript',
       envVars: {
         GH_TOKEN: githubToken,
         GITHUB_TOKEN: githubToken,
-        ANTHROPIC_API_KEY: process.env.ANTHROPIC_API_KEY || '',
-        WANDB_API_KEY: process.env.WANDB_API_KEY || '',
       },
     });
 
@@ -94,35 +92,6 @@ export async function createSandboxAndExecute(params: SandboxExecutionParams) {
 
     // Install dependencies
     await sandbox.process.executeCommand(`sh -c 'cd ${repoDir} ; npm install'`);
-
-    // Configure MCP servers if Weave trace URL is present
-    if (weaveTraceUrl && process.env.WANDB_API_KEY) {
-      console.log('🔧 Configuring Weave MCP server...');
-
-      const mcpConfig = {
-        mcpServers: {
-          wandb: {
-            type: 'sse',
-            url: 'https://mcp.withwandb.com/mcp',
-            headers: {
-              'Authorization': `Bearer ${process.env.WANDB_API_KEY}`
-            }
-          }
-        }
-      };
-
-      const mcpConfigJson = JSON.stringify(mcpConfig, null, 2);
-      const createMcpConfigCmd = `cat > "${repoDir}/.mcp.json" << 'MCPEOF'
-${mcpConfigJson}
-MCPEOF`;
-
-      const mcpConfigResult = await sandbox.process.executeCommand(createMcpConfigCmd);
-      if (mcpConfigResult.exitCode !== 0) {
-        console.error('Warning: Failed to create MCP config:', mcpConfigResult.result);
-      } else {
-        console.log('✅ MCP config created');
-      }
-    }
 
     console.log('🤖 Starting Claude agent to implement changes...');
 
@@ -217,6 +186,10 @@ FILEEOF`;
     console.log('✅ Claude agent finished');
     console.log('Tool uses:', agentResult.toolUses);
     console.log('Commits made:', agentResult.commits.length);
+
+    if (!agentResult.success) {
+      throw new Error(`Agent did not complete successfully: ${agentResult.finalMessage}`);
+    }
 
     // Check if commits were made
     const gitLogResult = await sandbox.process.executeCommand(
