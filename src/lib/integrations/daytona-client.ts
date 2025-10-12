@@ -91,6 +91,9 @@ export async function createSandboxAndExecute(params: SandboxExecutionParams) {
     const installResult = await sandbox.process.executeCommand(
       'curl -fsSL https://claude.ai/install.sh | bash'
     );
+    console.log('Install output:', installResult.result);
+    console.log('Install exit code:', installResult.exitCode);
+
     if (installResult.exitCode !== 0) {
       throw new Error(`Claude CLI installation failed: ${installResult.result}`);
     }
@@ -100,14 +103,26 @@ export async function createSandboxAndExecute(params: SandboxExecutionParams) {
     // Define the PATH that includes Claude CLI
     const claudePath = '$HOME/.local/bin:$PATH';
 
+    // List contents of ~/.local/bin to see what was installed
+    const listResult = await sandbox.process.executeCommand(
+      'ls -la $HOME/.local/bin/ || echo "Directory does not exist"'
+    );
+    console.log('~/.local/bin contents:', listResult.result);
+
     // Verify Claude CLI is accessible
     const verifyResult = await sandbox.process.executeCommand(
       `bash -c "PATH=${claudePath} which claude"`
     );
     console.log('Claude CLI location:', verifyResult.result);
+    console.log('Verify exit code:', verifyResult.exitCode);
 
     if (verifyResult.exitCode !== 0) {
-      throw new Error(`Claude CLI not found after installation. Output: ${verifyResult.result}`);
+      // Try to find claude in other common locations
+      const findResult = await sandbox.process.executeCommand(
+        'find $HOME -name claude -type f 2>/dev/null || echo "Not found"'
+      );
+      console.log('Search for claude:', findResult.result);
+      throw new Error(`Claude CLI not found after installation. Install output: ${installResult.result}`);
     }
 
     console.log('🤖 Configuring Wandb MCP server...');
