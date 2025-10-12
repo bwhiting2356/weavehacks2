@@ -4,6 +4,9 @@ A self-improving agent system that automates changes to agentic applications wit
 
 ## What It Does
 
+<img width="1007" height="283" alt="Screenshot 2025-10-12 at 10 22 10 AM" src="https://github.com/user-attachments/assets/2e6e9927-f957-4537-83fa-639ed567e8e5" />
+
+
 This system **automates the engineering work of improving AI agents** while maintaining the guardrails of traditional software development. When someone (engineer, PM, or QA) creates a ticket describing desired agent behavior, Claude Code autonomously implements the change, writes tests (evals), and creates a pull request—eliminating the manual toil of prompt engineering, eval writing, and regression testing.
 
 **The core workflow:**
