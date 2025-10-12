@@ -9,7 +9,7 @@ const openSans = Open_Sans({
 
 export const metadata: Metadata = {
   title: 'Semi-Autonomous Versioned Evals',
-  description: 'Proof of concept for a self-improving agent system',
+  description: 'Proof of concept for a self-improving agent system'
 };
 
 export default function RootLayout({
