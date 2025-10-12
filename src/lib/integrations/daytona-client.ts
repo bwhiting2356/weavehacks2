@@ -122,7 +122,34 @@ export async function createSandboxAndExecute(params: SandboxExecutionParams) {
         'find $HOME -name claude -type f 2>/dev/null || echo "Not found"'
       );
       console.log('Search for claude:', findResult.result);
-      throw new Error(`Claude CLI not found after installation. Install output: ${installResult.result}`);
+
+      // Post detailed debugging info to Linear
+      const debugInfo = `❌ **Claude CLI Installation Failed**
+
+**Install Exit Code:** ${installResult.exitCode}
+**Install Output:**
+\`\`\`
+${installResult.result || '(empty)'}
+\`\`\`
+
+**~/.local/bin Contents:**
+\`\`\`
+${listResult.result || '(empty)'}
+\`\`\`
+
+**Verify Exit Code:** ${verifyResult.exitCode}
+**Which Output:**
+\`\`\`
+${verifyResult.result || '(empty)'}
+\`\`\`
+
+**Find Results:**
+\`\`\`
+${findResult.result || '(empty)'}
+\`\`\``;
+
+      await addCommentToIssue(issue.id, debugInfo).catch(() => {});
+      throw new Error(`Claude CLI not found after installation. See ticket for debugging details.`);
     }
 
     console.log('🤖 Configuring Wandb MCP server...');
