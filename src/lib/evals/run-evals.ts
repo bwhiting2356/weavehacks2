@@ -103,9 +103,20 @@ async function runSingleTrial(
     // Pass the full message history to the agent with seed
     resetCacheStatus(); // Reset before agent call
     let actualResponse = '';
+    const toolCalls: Array<{ name: string; data: any }> = [];
+
     for await (const chunk of exampleAgent.generateStream(evalData.input, undefined, undefined, seed)) {
-      // Filter out trace URLs (they're objects, not strings)
-      if (typeof chunk === 'string') {
+      if (typeof chunk === 'object') {
+        // Capture tool calls
+        if (chunk.type === 'tool_call') {
+          toolCalls.push({
+            name: chunk.name!,
+            data: chunk.data
+          });
+        }
+        // Skip trace URLs
+      } else {
+        // Text chunk
         actualResponse += chunk;
       }
     }
@@ -128,6 +139,7 @@ async function runSingleTrial(
       judgeReasoning: judgment.reasoning,
       agentCacheStatus,
       judgeCacheStatus: judgment.judgeCacheStatus,
+      toolCalls: toolCalls.length > 0 ? toolCalls : undefined,
     };
   } catch (error) {
     return {

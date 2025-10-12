@@ -2,6 +2,7 @@ import { GoogleGenerativeAI } from '@google/generative-ai';
 import * as weave from 'weave';
 import type { MessageHistory } from '../types/messages';
 import { cacheTrackingFetch } from '../utils/cache-tracking-fetch';
+import { ordersAgent } from './orders-agent';
 
 // Create a function to generate request options with seed-based cache key
 function getRequestOptions(seed?: number) {
@@ -83,9 +84,39 @@ const initiateStream = weave.op(async (messages: MessageHistory, systemInstructi
   return { stream: result, conversationId };
 });
 
-async function* generateStream(messages: MessageHistory, instructions?: string, conversationId?: string, seed?: number): AsyncGenerator<string | { type: 'trace_url', url: string }> {
+async function* generateStream(messages: MessageHistory, instructions?: string, conversationId?: string, seed?: number): AsyncGenerator<string | { type: 'trace_url' | 'tool_call', url?: string, name?: string, data?: any }> {
   const systemInstruction = instructions || exampleAgent.instructions;
 
+  // Check if this is an orders-related query and delegate to orders agent
+  const lastMessage = messages[messages.length - 1];
+  if (lastMessage && lastMessage.role === 'user') {
+    const query = lastMessage.content.toLowerCase();
+
+    // Delegate to orders agent if query is about orders
+    if (query.includes('order') || query.includes('ord-') || query.includes('tracking') || query.includes('shipment')) {
+      // Delegate to orders agent (no user-facing message)
+      const ordersStream = ordersAgent.generateStream(messages, undefined, conversationId, seed);
+
+      // Forward all output from orders agent
+      for await (const chunk of ordersStream) {
+        yield chunk;
+      }
+
+      // Log the delegation
+      await weave.op(async (msgs: MessageHistory, convId?: string) => {
+        return {
+          messages: msgs,
+          conversationId: convId,
+          timestamp: new Date().toISOString(),
+          delegatedTo: 'ordersAgent'
+        };
+      })(messages, conversationId);
+
+      return; // Exit after delegation
+    }
+  }
+
+  // Otherwise, handle with the example agent
   const { stream, conversationId: trackedConversationId } = await initiateStream(messages, systemInstruction, conversationId, seed);
 
   let fullResponse = '';
@@ -127,7 +158,9 @@ async function* generateStream(messages: MessageHistory, instructions?: string, 
 
 export const exampleAgent = {
   name: 'Example Agent',
-  instructions: 'You are a helpful and friendly AI assistant. Always greet users warmly and offer to help them with their questions and tasks.',
+  instructions: `You are a helpful and friendly AI assistant. Always greet users warmly and offer to help them with their questions and tasks.
+
+For order-related queries (order status, tracking, shipments), you will automatically delegate to the specialized Orders Agent who has access to order information.`,
 
   generateStream,
 };

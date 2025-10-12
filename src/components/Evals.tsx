@@ -273,9 +273,9 @@ export default function Evals() {
                   </div>
 
                   {/* First Row: Input & Expected Output */}
-                  <div className="grid grid-cols-2 gap-6">
+                  <div className="grid grid-cols-3 gap-6">
                     {/* Input */}
-                    <div>
+                    <div className="col-span-2">
                       <h4 className="text-sm font-semibold text-gray-700 dark:text-gray-300 mb-2">
                         Input:
                       </h4>
@@ -371,9 +371,9 @@ export default function Evals() {
                                 </p>
                               </div>
                             ) : (
-                              <div className="grid grid-cols-2 gap-6">
+                              <div className="grid grid-cols-3 gap-6">
                                 {/* Actual Output */}
-                                <div>
+                                <div className="col-span-2">
                                   <div className="flex items-center gap-2 mb-2">
                                     <h4 className="text-sm font-semibold text-gray-700 dark:text-gray-300">
                                       Actual Output:
@@ -388,6 +388,7 @@ export default function Evals() {
                                     role="assistant"
                                     content={currentTrial.actualResponse}
                                     hideTraceLoading={true}
+                                    toolCall={currentTrial.toolCalls?.[0]}
                                   />
                                 </div>
 

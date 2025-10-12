@@ -1,15 +1,20 @@
 import ReactMarkdown from 'react-markdown';
 import remarkGfm from 'remark-gfm';
 import { capitalize } from '@/lib/utils/string';
+import OrderCard from './OrderCard';
 
 interface MessageBubbleProps {
   role: 'user' | 'assistant';
   content: string;
   traceUrl?: string;
   hideTraceLoading?: boolean;
+  toolCall?: {
+    name: string;
+    data: any;
+  };
 }
 
-export default function MessageBubble({ role, content, traceUrl, hideTraceLoading = false }: MessageBubbleProps) {
+export default function MessageBubble({ role, content, traceUrl, hideTraceLoading = false, toolCall }: MessageBubbleProps) {
   const copyToClipboard = async (text: string) => {
     try {
       await navigator.clipboard.writeText(text);
@@ -66,21 +71,43 @@ export default function MessageBubble({ role, content, traceUrl, hideTraceLoadin
           </div>
         )}
       </div>
-      <div
-        className={`max-w-[80%] rounded-lg px-4 py-2 ${
-          role === 'user'
-            ? 'bg-blue-600 text-white'
-            : 'bg-gray-200 dark:bg-gray-700 text-gray-900 dark:text-gray-100'
-        }`}
-      >
-        <div className={`prose prose-sm max-w-none ${
-          role === 'user' ? 'prose-invert' : 'dark:prose-invert'
-        }`}>
-          <ReactMarkdown remarkPlugins={[remarkGfm]}>
-            {content}
-          </ReactMarkdown>
+
+      {/* Render tool call UI if present */}
+      {toolCall && toolCall.name === 'getOrderInfo' && (
+        <div className="mb-3 max-w-[80%] w-full">
+          <OrderCard data={toolCall.data} />
         </div>
-      </div>
+      )}
+
+      {/* Render text content if present */}
+      {content && (
+        <div
+          className={`max-w-[80%] rounded-lg px-4 py-2 ${
+            role === 'user'
+              ? 'bg-blue-600 text-white'
+              : 'bg-gray-200 dark:bg-gray-700 text-gray-900 dark:text-gray-100'
+          }`}
+        >
+          <div className={`prose prose-sm max-w-none ${
+            role === 'user' ? 'prose-invert' : 'dark:prose-invert'
+          }`}>
+            <ReactMarkdown remarkPlugins={[remarkGfm]}>
+              {content}
+            </ReactMarkdown>
+          </div>
+        </div>
+      )}
+
+      {/* Show loading indicator if tool call exists but no content yet */}
+      {toolCall && !content && role === 'assistant' && (
+        <div className="max-w-[80%] rounded-lg px-4 py-2 bg-gray-200 dark:bg-gray-700">
+          <div className="flex space-x-2">
+            <div className="w-2 h-2 bg-gray-500 rounded-full animate-bounce" />
+            <div className="w-2 h-2 bg-gray-500 rounded-full animate-bounce delay-100" style={{ animationDelay: '0.1s' }} />
+            <div className="w-2 h-2 bg-gray-500 rounded-full animate-bounce delay-200" style={{ animationDelay: '0.2s' }} />
+          </div>
+        </div>
+      )}
     </div>
   );
 }
