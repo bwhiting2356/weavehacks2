@@ -87,53 +87,40 @@ export async function createSandboxAndExecute(params: SandboxExecutionParams) {
 
     console.log('🤖 Installing Claude CLI...');
 
-    // Test network connectivity first
-    const netTest = await sandbox.process.executeCommand('curl -sI https://github.com | head -1');
-    console.log('Network test (github.com):', netTest.result);
-
-    // Try to install Claude CLI with retries and fallback methods
-    let installResult;
-
-    // Get architecture first
+    // Download Claude CLI on the Vercel server and upload to sandbox
+    // This avoids network restrictions in the sandbox
     const arch = await sandbox.process.executeCommand('uname -m');
     const archStr = arch.result?.trim() || 'x86_64';
     console.log('Architecture:', archStr);
 
-    // Method 1: Try direct download of binary from GitHub (most reliable)
-    console.log('Attempting direct binary download from GitHub...');
-    await sandbox.process.executeCommand('mkdir -p $HOME/.local/bin');
+    const binaryUrl = `https://github.com/anthropics/claude-cli/releases/latest/download/claude-${archStr}-unknown-linux-gnu`;
+    console.log(`Downloading Claude CLI from: ${binaryUrl}`);
 
-    installResult = await sandbox.process.executeCommand(
-      `curl -fsSL --retry 3 --connect-timeout 10 https://github.com/anthropics/claude-cli/releases/latest/download/claude-${archStr}-unknown-linux-gnu -o $HOME/.local/bin/claude && chmod +x $HOME/.local/bin/claude`
-    );
-    console.log('Direct binary install output:', installResult.result);
-    console.log('Direct binary install exit code:', installResult.exitCode);
+    try {
+      // Download the binary on Vercel server
+      const response = await fetch(binaryUrl);
+      if (!response.ok) {
+        throw new Error(`Failed to download Claude CLI: ${response.status} ${response.statusText}`);
+      }
 
-    // Method 2: curl with retry to install script
-    if (installResult.exitCode !== 0) {
-      console.log('Direct download failed, trying install script with curl...');
-      installResult = await sandbox.process.executeCommand(
-        'curl -fsSL --retry 3 --retry-delay 2 --connect-timeout 10 https://claude.ai/install.sh | bash'
-      );
-      console.log('Curl install output:', installResult.result);
-      console.log('Curl install exit code:', installResult.exitCode);
+      const binaryData = await response.arrayBuffer();
+      console.log(`Downloaded ${binaryData.byteLength} bytes`);
+
+      // Upload to sandbox
+      console.log('Uploading Claude CLI to sandbox...');
+      await sandbox.fs.uploadFile(Buffer.from(binaryData), '.local/bin/claude');
+
+      // Make it executable
+      const chmodResult = await sandbox.process.executeCommand('chmod +x $HOME/.local/bin/claude');
+      if (chmodResult.exitCode !== 0) {
+        throw new Error(`Failed to make claude executable: ${chmodResult.result}`);
+      }
+
+      console.log('✅ Claude CLI installed via file upload');
+    } catch (uploadError: any) {
+      console.error('Upload method failed:', uploadError.message);
+      throw new Error(`Failed to install Claude CLI: ${uploadError.message}`);
     }
-
-    // Method 3: Try wget if curl failed
-    if (installResult.exitCode !== 0) {
-      console.log('Curl failed, trying wget...');
-      installResult = await sandbox.process.executeCommand(
-        'wget -qO- --timeout=10 --tries=3 https://claude.ai/install.sh | bash'
-      );
-      console.log('Wget install output:', installResult.result);
-      console.log('Wget install exit code:', installResult.exitCode);
-    }
-
-    if (installResult.exitCode !== 0) {
-      throw new Error(`Claude CLI installation failed with all methods: ${installResult.result}`);
-    }
-
-    console.log('✅ Claude CLI installed');
 
     // Define the PATH that includes Claude CLI
     const claudePath = '$HOME/.local/bin:$PATH';
