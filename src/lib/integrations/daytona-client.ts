@@ -39,6 +39,10 @@ export async function createSandboxAndExecute(params: SandboxExecutionParams) {
         ANTHROPIC_API_KEY: process.env.ANTHROPIC_API_KEY?.trim() || '',
         WANDB_API_KEY: process.env.WANDB_API_KEY?.trim() || '',
         WANDB_ENTITY: process.env.WANDB_ENTITY?.trim() || '',
+        WEAVE_PROJECT_NAME: process.env.WEAVE_PROJECT_NAME?.trim() || '',
+        GOOGLE_GENERATIVE_AI_API_KEY: process.env.GOOGLE_GENERATIVE_AI_API_KEY?.trim() || '',
+        HELICONE_API_KEY: process.env.HELICONE_API_KEY?.trim() || '',
+        ENABLE_LLM_CACHE: 'true', // Enable caching for evals
       },
     });
 
