@@ -3,7 +3,6 @@
 import { useState, useEffect, useCallback } from 'react';
 import { EvalWithFilename, EvalResult } from '@/lib/types/evals';
 import MessageBubble from './MessageBubble';
-import OrderCard from './OrderCard';
 import ReactMarkdown from 'react-markdown';
 import remarkGfm from 'remark-gfm';
 
@@ -385,31 +384,12 @@ export default function Evals() {
                                       </span>
                                     )}
                                   </div>
-                                  <div className="space-y-4">
-                                    {/* Render tool calls if present */}
-                                    {currentTrial.toolCalls && currentTrial.toolCalls.length > 0 && (
-                                      <div className="space-y-3">
-                                        {currentTrial.toolCalls.map((toolCall, idx) => {
-                                          if (toolCall.name === 'getOrderInfo') {
-                                            return (
-                                              <div key={idx} className="max-w-[80%]">
-                                                <OrderCard data={toolCall.data} />
-                                              </div>
-                                            );
-                                          }
-                                          return null;
-                                        })}
-                                      </div>
-                                    )}
-                                    {/* Render text content */}
-                                    {currentTrial.actualResponse && (
-                                      <MessageBubble
-                                        role="assistant"
-                                        content={currentTrial.actualResponse}
-                                        hideTraceLoading={true}
-                                      />
-                                    )}
-                                  </div>
+                                  <MessageBubble
+                                    role="assistant"
+                                    content={currentTrial.actualResponse}
+                                    hideTraceLoading={true}
+                                    toolCall={currentTrial.toolCalls?.[0]}
+                                  />
                                 </div>
 
                                 {/* Judge Reasoning */}
