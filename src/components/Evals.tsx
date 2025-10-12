@@ -245,36 +245,51 @@ export default function Evals() {
                   {result && result.runs && result.runs.length > 0 ? (
                     <>
                       {/* Run Navigation */}
-                      <div className="flex items-center justify-center gap-3 bg-gray-100 dark:bg-gray-700 rounded-lg p-3">
-                        <button
-                          onClick={() => {
-                            const currentIndex = selectedRunIndex[evalItem.name] ?? 0;
-                            const newIndex = currentIndex > 0 ? currentIndex - 1 : result.runs.length - 1;
-                            setSelectedRunIndex({ ...selectedRunIndex, [evalItem.name]: newIndex });
-                          }}
-                          className="px-3 py-1 bg-gray-200 dark:bg-gray-600 hover:bg-gray-300 dark:hover:bg-gray-500 rounded text-sm font-medium"
-                        >
-                          ← Prev
-                        </button>
-                        <span className="text-sm font-medium text-gray-700 dark:text-gray-300">
-                          Run {((selectedRunIndex[evalItem.name] ?? 0) + 1)} / {result.runs.length}
-                          {' '}(Seed: {result.runs[selectedRunIndex[evalItem.name] ?? 0].seed})
+                      <div className="flex items-center justify-between bg-white dark:bg-gray-900 border border-gray-300 dark:border-gray-600 rounded-lg px-4 py-3">
+                        <div className="flex items-center gap-2">
+                          <span className="text-sm text-gray-700 dark:text-gray-300">
+                            Seed: <span className="font-mono font-semibold">{result.runs[selectedRunIndex[evalItem.name] ?? 0].seed}</span>
+                          </span>
                           {result.runs[selectedRunIndex[evalItem.name] ?? 0].passed ? (
-                            <span className="ml-2 text-green-600 dark:text-green-400">✓ Pass</span>
+                            <span className="px-2 py-0.5 text-xs font-semibold rounded-full bg-green-100 dark:bg-green-900/30 text-green-700 dark:text-green-300">
+                              ✓ Pass
+                            </span>
                           ) : (
-                            <span className="ml-2 text-red-600 dark:text-red-400">✗ Fail</span>
+                            <span className="px-2 py-0.5 text-xs font-semibold rounded-full bg-red-100 dark:bg-red-900/30 text-red-700 dark:text-red-300">
+                              ✗ Fail
+                            </span>
                           )}
-                        </span>
-                        <button
-                          onClick={() => {
-                            const currentIndex = selectedRunIndex[evalItem.name] ?? 0;
-                            const newIndex = currentIndex < result.runs.length - 1 ? currentIndex + 1 : 0;
-                            setSelectedRunIndex({ ...selectedRunIndex, [evalItem.name]: newIndex });
-                          }}
-                          className="px-3 py-1 bg-gray-200 dark:bg-gray-600 hover:bg-gray-300 dark:hover:bg-gray-500 rounded text-sm font-medium"
-                        >
-                          Next →
-                        </button>
+                        </div>
+
+                        <div className="flex items-center gap-2">
+                          <span className="text-sm text-gray-600 dark:text-gray-400">
+                            Run {((selectedRunIndex[evalItem.name] ?? 0) + 1)} of {result.runs.length}
+                          </span>
+                          <div className="flex border border-gray-300 dark:border-gray-600 rounded-md overflow-hidden">
+                            <button
+                              onClick={() => {
+                                const currentIndex = selectedRunIndex[evalItem.name] ?? 0;
+                                const newIndex = currentIndex > 0 ? currentIndex - 1 : result.runs.length - 1;
+                                setSelectedRunIndex({ ...selectedRunIndex, [evalItem.name]: newIndex });
+                              }}
+                              className="px-3 py-1.5 bg-white dark:bg-gray-800 hover:bg-gray-50 dark:hover:bg-gray-700 text-gray-700 dark:text-gray-300 border-r border-gray-300 dark:border-gray-600 text-sm font-medium transition-colors"
+                              title="Previous run"
+                            >
+                              ←
+                            </button>
+                            <button
+                              onClick={() => {
+                                const currentIndex = selectedRunIndex[evalItem.name] ?? 0;
+                                const newIndex = currentIndex < result.runs.length - 1 ? currentIndex + 1 : 0;
+                                setSelectedRunIndex({ ...selectedRunIndex, [evalItem.name]: newIndex });
+                              }}
+                              className="px-3 py-1.5 bg-white dark:bg-gray-800 hover:bg-gray-50 dark:hover:bg-gray-700 text-gray-700 dark:text-gray-300 text-sm font-medium transition-colors"
+                              title="Next run"
+                            >
+                              →
+                            </button>
+                          </div>
+                        </div>
                       </div>
 
                       {(() => {
@@ -303,6 +318,11 @@ export default function Evals() {
                                     Fresh
                                   </span>
                                 )}
+                                {currentRun.agentCacheStatus === 'DISABLED' && (
+                                  <span className="px-2 py-0.5 text-xs font-medium rounded-full bg-gray-100 dark:bg-gray-800 text-gray-600 dark:text-gray-400">
+                                    No Cache
+                                  </span>
+                                )}
                               </div>
                               <MessageBubble
                                 role="assistant"
@@ -325,6 +345,11 @@ export default function Evals() {
                                 {currentRun.judgeCacheStatus === 'MISS' && (
                                   <span className="px-2 py-0.5 text-xs font-medium rounded-full bg-blue-100 dark:bg-blue-900/30 text-blue-700 dark:text-blue-300">
                                     Fresh
+                                  </span>
+                                )}
+                                {currentRun.judgeCacheStatus === 'DISABLED' && (
+                                  <span className="px-2 py-0.5 text-xs font-medium rounded-full bg-gray-100 dark:bg-gray-800 text-gray-600 dark:text-gray-400">
+                                    No Cache
                                   </span>
                                 )}
                               </div>
