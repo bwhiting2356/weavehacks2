@@ -1,17 +1,12 @@
 import { LinearClient } from '@linear/sdk';
 
-function getLinearClient() {
-  if (!process.env.LINEAR_API_KEY) {
-    throw new Error('LINEAR_API_KEY is required');
-  }
-  return new LinearClient({
-    apiKey: process.env.LINEAR_API_KEY,
-  });
+if (!process.env.LINEAR_API_KEY) {
+  throw new Error('LINEAR_API_KEY is required');
 }
 
-export const linearClient = process.env.LINEAR_API_KEY
-  ? getLinearClient()
-  : null as unknown as LinearClient;
+export const linearClient = new LinearClient({
+  apiKey: process.env.LINEAR_API_KEY,
+});
 
 export interface LinearIssueData {
   id: string;

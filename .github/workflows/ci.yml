@@ -64,4 +64,7 @@ jobs:
       - name: Build
         env:
           DB_URL: file:./dev.db
+          LINEAR_API_KEY: ${{ secrets.LINEAR_API_KEY }}
+          DAYTONA_API_KEY: ${{ secrets.DAYTONA_API_KEY }}
+          ANTHROPIC_API_KEY: ${{ secrets.ANTHROPIC_API_KEY }}
         run: npm run build
