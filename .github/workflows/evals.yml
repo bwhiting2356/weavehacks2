@@ -29,5 +29,14 @@ jobs:
           GOOGLE_GENERATIVE_AI_API_KEY: ${{ secrets.GOOGLE_GENERATIVE_AI_API_KEY }}
           WANDB_API_KEY: ${{ secrets.WANDB_API_KEY }}
           WEAVE_PROJECT_NAME: ${{ secrets.WEAVE_PROJECT_NAME }}
+          HELICONE_API_KEY: ${{ secrets.HELICONE_API_KEY }}
+          ENABLE_LLM_CACHE: true
           DB_URL: file:./dev.db
         run: npm run evals
+
+      - name: Upload eval results
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: eval-results
+          path: eval-results.json

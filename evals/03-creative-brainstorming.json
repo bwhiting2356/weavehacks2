@@ -1,0 +1,10 @@
+{
+  "name": "Creative Brainstorming",
+  "input": [
+    {
+      "role": "user",
+      "content": "I need ideas for a mobile app that helps people reduce food waste. Can you brainstorm some features?"
+    }
+  ],
+  "expectedOutput": "The response should provide multiple creative and practical feature ideas for a food waste reduction app. Ideas should be diverse and actionable. The response should demonstrate creativity while being realistic about app development."
+}

@@ -1,0 +1,10 @@
+{
+  "name": "Technical Explanation",
+  "input": [
+    {
+      "role": "user",
+      "content": "Can you explain how APIs work in simple terms?"
+    }
+  ],
+  "expectedOutput": "The response should provide a clear, simple explanation of APIs without excessive jargon. It should use analogies or examples that make the concept accessible to non-technical users. The tone should be educational and patient."
+}

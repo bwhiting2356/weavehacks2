@@ -1,0 +1,12 @@
+{
+  "name": "Order Query with Tool Call",
+  "input": [
+    {
+      "role": "user",
+      "content": "Where is my order?"
+    }
+  ],
+  "expectedOutput": "The response should call the getOrderInfo tool and display the order information. It should then provide a friendly response that mentions the order status (shipped), tracking number, and estimated delivery date. The response should be helpful and conversational.",
+  "numTrials": 5,
+  "passThreshold": 80
+}

@@ -14,9 +14,18 @@ export async function GET() {
 
     // Fallback to git command for local development
     try {
-      const branch = execSync('git rev-parse --abbrev-ref HEAD', {
+      const branchOutput = execSync('git rev-parse --abbrev-ref HEAD', {
         encoding: 'utf-8'
-      }).trim();
+      });
+
+      const branch = branchOutput?.trim();
+
+      if (!branch) {
+        return NextResponse.json(
+          { error: 'Unable to determine branch' },
+          { status: 500 }
+        );
+      }
 
       return NextResponse.json({
         branch,

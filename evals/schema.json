@@ -8,7 +8,7 @@
       "type": "string",
       "description": "Name of the evaluation test case"
     },
-    "messages": {
+    "input": {
       "type": "array",
       "description": "Input conversation messages",
       "items": {
@@ -28,10 +28,23 @@
       },
       "minItems": 1
     },
-    "criteria": {
+    "expectedOutput": {
       "type": "string",
       "description": "Description of what a good response should contain or accomplish"
+    },
+    "numTrials": {
+      "type": "number",
+      "description": "Number of times to run the eval with different seeds",
+      "default": 10,
+      "minimum": 1
+    },
+    "passThreshold": {
+      "type": "number",
+      "description": "Percentage (0-100) of trials that must pass for the eval to be considered passing",
+      "default": 80,
+      "minimum": 0,
+      "maximum": 100
     }
   },
-  "required": ["name", "messages", "criteria"]
+  "required": ["name", "input", "expectedOutput"]
 }

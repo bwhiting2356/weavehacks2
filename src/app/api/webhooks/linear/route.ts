@@ -4,8 +4,9 @@ import { getIssueById, addCommentToIssue, extractWeaveTraceUrl } from '@/lib/int
 import { createSandboxAndExecute } from '@/lib/integrations/daytona-client';
 
 // Configure maximum duration for background tasks (in seconds)
-// Sandbox creation, git operations, and PR creation can take a while
-export const maxDuration = 300; // 5 minutes (max for Hobby plan with fluid compute)
+// Sandbox creation, git operations, Claude Code execution, and PR creation can take a while
+// Note: Claude Code can easily take 10-15 minutes for complex tasks
+export const maxDuration = 300; // 5 minutes - waitUntil extends this for background tasks
 
 // Linear webhook payload types
 interface LinearWebhookPayload {
@@ -65,19 +66,9 @@ export async function POST(request: NextRequest) {
       issueId: payload.data.id,
     });
 
-    // Only process Issue update events
-    if (payload.type !== 'Issue' || payload.action !== 'update') {
+    // Only process Issue create events
+    if (payload.type !== 'Issue' || payload.action !== 'create') {
       return NextResponse.json({ message: 'Event ignored' });
-    }
-
-    // Check if this is an assignment change (not just any update)
-    const wasAssigned =
-      payload.updatedFrom?.assigneeId !== undefined &&
-      payload.updatedFrom?.assigneeId !== payload.data.assigneeId &&
-      payload.data.assigneeId !== null;
-
-    if (!wasAssigned) {
-      return NextResponse.json({ message: 'Not an assignment event' });
     }
 
     // Fetch full issue details
@@ -90,7 +81,7 @@ export async function POST(request: NextRequest) {
       );
     }
 
-    console.log('✅ Processing assignment:', issue.identifier);
+    console.log('✅ Processing new issue:', issue.identifier);
 
     // Extract Weave trace URL if present
     const weaveTraceUrl = extractWeaveTraceUrl(issue.description);

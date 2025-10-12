@@ -1,9 +1,5 @@
 import { LinearClient } from '@linear/sdk';
 
-if (!process.env.LINEAR_API_KEY) {
-  throw new Error('LINEAR_API_KEY is required');
-}
-
 export const linearClient = new LinearClient({
   apiKey: process.env.LINEAR_API_KEY,
 });
@@ -117,5 +113,51 @@ export async function updateIssueState(
   } catch (error) {
     console.error('Error updating Linear issue state:', error);
     return false;
+  }
+}
+
+/**
+ * Extract Linear issue identifier from branch name
+ * Supports formats like:
+ * - brendan/WH-123-feature -> WH-123
+ * - WH-123-feature -> WH-123
+ * - feature/WH-123 -> WH-123
+ */
+export function extractLinearIssueId(branchName: string): string | null {
+  // Match pattern: TEAM-NUMBER (e.g., WH-123, ABC-456)
+  const match = branchName.match(/([A-Z]+)-(\d+)/);
+  return match ? match[0] : null;
+}
+
+/**
+ * Get issue by identifier (e.g., "WH-123")
+ */
+export async function getIssueByIdentifier(identifier: string): Promise<LinearIssueData | null> {
+  try {
+    const issue = await linearClient.issue(identifier);
+
+    if (!issue) {
+      return null;
+    }
+
+    const assignee = await issue.assignee;
+    const team = await issue.team;
+    const state = await issue.state;
+
+    return {
+      id: issue.id,
+      title: issue.title,
+      description: issue.description || undefined,
+      url: issue.url,
+      branchName: issue.branchName,
+      assigneeId: assignee?.id,
+      assigneeName: assignee?.name,
+      teamKey: team?.key || '',
+      identifier: issue.identifier,
+      state: state?.name,
+    };
+  } catch (error) {
+    console.error('Error fetching Linear issue by identifier:', error);
+    return null;
   }
 }

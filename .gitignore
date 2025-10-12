@@ -38,3 +38,6 @@ logs/
 *.log
 npm-debug.log*
 .vercel
+
+# Eval results
+eval-results.json

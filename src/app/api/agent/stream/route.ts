@@ -65,10 +65,24 @@ export async function POST(request: NextRequest) {
           let traceUrl: string | undefined;
 
           for await (const chunk of exampleAgent.generateStream(messageHistory, undefined, conversationId)) {
-            // Check if chunk is a trace URL object
-            if (typeof chunk === 'object' && chunk.type === 'trace_url') {
-              traceUrl = chunk.url;
-              continue;
+            // Check if chunk is a special event object
+            if (typeof chunk === 'object') {
+              if (chunk.type === 'trace_url') {
+                traceUrl = chunk.url;
+                continue;
+              } else if (chunk.type === 'tool_call') {
+                // Send tool call event
+                const toolCallData = {
+                  type: 'tool_call',
+                  name: chunk.name,
+                  data: chunk.data,
+                  conversationId,
+                };
+                controller.enqueue(
+                  encoder.encode(`data: ${JSON.stringify(toolCallData)}\n\n`)
+                );
+                continue;
+              }
             }
 
             // Otherwise it's a text chunk

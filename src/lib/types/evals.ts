@@ -2,19 +2,34 @@ import { Message } from './messages';
 
 export interface Eval {
   name: string;
-  messages: Message[];
-  criteria: string;
+  input: Message[];
+  expectedOutput: string;
+  numTrials?: number;
+  passThreshold?: number;
 }
 
 export interface EvalWithFilename extends Eval {
   filename: string;
 }
 
+export interface EvalTrialResult {
+  seed: number;
+  passed: boolean;
+  actualResponse: string;
+  judgeReasoning: string;
+  error?: string;
+  agentCacheStatus?: 'HIT' | 'MISS' | 'DISABLED';
+  judgeCacheStatus?: 'HIT' | 'MISS' | 'DISABLED';
+  toolCalls?: Array<{
+    name: string;
+    data: any;
+  }>;
+}
+
 export interface EvalResult {
   name: string;
   passed: boolean;
-  actualResponse: string;
-  criteria: string;
-  judgeReasoning: string;
-  error?: string;
+  expectedOutput: string;
+  trials: EvalTrialResult[];
+  passRate: number;
 }

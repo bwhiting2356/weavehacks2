@@ -1,14 +1,18 @@
 'use client';
 
 import { useState, useRef, useEffect } from 'react';
-import ReactMarkdown from 'react-markdown';
-import remarkGfm from 'remark-gfm';
+import MessageBubble from './MessageBubble';
+import { capitalize } from '@/lib/utils/string';
 
 interface Message {
   id: string;
   role: 'user' | 'assistant';
   content: string;
   traceUrl?: string;
+  toolCall?: {
+    name: string;
+    data: any;
+  };
 }
 
 export default function AgentChat() {
@@ -102,6 +106,21 @@ export default function AgentChat() {
                         : msg
                     )
                   );
+                } else if (parsed.type === 'tool_call') {
+                  // Tool call event - update message with tool call data
+                  setMessages((prev) =>
+                    prev.map((msg) =>
+                      msg.id === assistantMessageId
+                        ? {
+                            ...msg,
+                            toolCall: {
+                              name: parsed.name,
+                              data: parsed.data
+                            }
+                          }
+                        : msg
+                    )
+                  );
                 } else if (parsed.type === 'done') {
                   // Streaming is complete, update trace URL if available
                   if (parsed.traceUrl) {
@@ -149,71 +168,26 @@ export default function AgentChat() {
           </div>
         )}
         {messages.map((message) => (
-          <div
-            key={message.id}
-            className={`flex flex-col ${
-              message.role === 'user' ? 'items-end' : 'items-start'
-            }`}
-          >
-            <div
-              className={`max-w-[80%] rounded-lg px-4 py-2 ${
-                message.role === 'user'
-                  ? 'bg-blue-500 text-white'
-                  : 'bg-gray-200 dark:bg-gray-700 text-gray-900 dark:text-gray-100'
-              }`}
-            >
-              {message.content ? (
-                message.role === 'assistant' ? (
-                  <div className="prose prose-sm dark:prose-invert max-w-none">
-                    <ReactMarkdown remarkPlugins={[remarkGfm]}>
-                      {message.content}
-                    </ReactMarkdown>
-                  </div>
-                ) : (
-                  <p className="whitespace-pre-wrap">{message.content}</p>
-                )
-              ) : (
-                <div className="flex space-x-2">
-                  <div className="w-2 h-2 bg-gray-500 rounded-full animate-bounce" />
-                  <div className="w-2 h-2 bg-gray-500 rounded-full animate-bounce delay-100" />
-                  <div className="w-2 h-2 bg-gray-500 rounded-full animate-bounce delay-200" />
+          <div key={message.id}>
+            {message.content || message.toolCall ? (
+              <MessageBubble
+                role={message.role}
+                content={message.content}
+                traceUrl={message.traceUrl}
+                toolCall={message.toolCall}
+              />
+            ) : (
+              <div className="flex flex-col items-start">
+                <div className="text-xs text-gray-500 dark:text-gray-500 mb-1">
+                  {capitalize(message.role)}
                 </div>
-              )}
-            </div>
-            {message.role === 'assistant' && message.content && (
-              <div className="flex items-center gap-2 mt-1 text-xs text-gray-600 dark:text-gray-400">
-                {message.traceUrl ? (
-                  <>
-                    <span>Weave Trace:</span>
-                    <button
-                      onClick={() => copyToClipboard(message.traceUrl!)}
-                      className="p-1 hover:bg-gray-200 dark:hover:bg-gray-600 rounded transition-colors"
-                      title="Copy trace URL"
-                      aria-label="Copy trace URL"
-                    >
-                      <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
-                        <rect x="9" y="9" width="13" height="13" rx="2" ry="2"></rect>
-                        <path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"></path>
-                      </svg>
-                    </button>
-                    <a
-                      href={message.traceUrl}
-                      target="_blank"
-                      rel="noopener noreferrer"
-                      className="p-1 hover:bg-gray-200 dark:hover:bg-gray-600 rounded transition-colors"
-                      title="Open trace in new tab"
-                      aria-label="Open trace in new tab"
-                    >
-                      <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
-                        <path d="M18 13v6a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h6"></path>
-                        <polyline points="15 3 21 3 21 9"></polyline>
-                        <line x1="10" y1="14" x2="21" y2="3"></line>
-                      </svg>
-                    </a>
-                  </>
-                ) : (
-                  <div className="w-3 h-3 border-2 border-gray-400 border-t-transparent rounded-full animate-spin"></div>
-                )}
+                <div className="max-w-[80%] rounded-lg px-4 py-2 bg-gray-200 dark:bg-gray-700">
+                  <div className="flex space-x-2">
+                    <div className="w-2 h-2 bg-gray-500 rounded-full animate-bounce" />
+                    <div className="w-2 h-2 bg-gray-500 rounded-full animate-bounce delay-100" />
+                    <div className="w-2 h-2 bg-gray-500 rounded-full animate-bounce delay-200" />
+                  </div>
+                </div>
               </div>
             )}
           </div>

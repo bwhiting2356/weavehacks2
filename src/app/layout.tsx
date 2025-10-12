@@ -1,12 +1,16 @@
 import type { Metadata } from 'next';
-import { Inter } from 'next/font/google';
+import { Open_Sans } from 'next/font/google';
 import './globals.css';
+import { Toaster } from 'sonner';
 
-const inter = Inter({ subsets: ['latin'] });
+const openSans = Open_Sans({
+  subsets: ['latin'],
+  variable: '--font-open-sans',
+});
 
 export const metadata: Metadata = {
-  title: 'AG-UI + Mastra App',
-  description: 'AI Agent powered by Mastra and AG-UI Protocol',
+  title: 'Semi-Autonomous Versioned Evals',
+  description: 'Proof of concept for a self-improving agent system'
 };
 
 export default function RootLayout({
@@ -16,7 +20,10 @@ export default function RootLayout({
 }) {
   return (
     <html lang="en">
-      <body className={inter.className}>{children}</body>
+      <body className={`${openSans.variable} font-sans`}>
+        {children}
+        <Toaster position="top-center" />
+      </body>
     </html>
   );
 }
