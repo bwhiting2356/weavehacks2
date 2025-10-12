@@ -20,6 +20,7 @@ export default function Evals() {
   const [loading, setLoading] = useState(true);
   const [branch, setBranch] = useState<string>('');
   const [expandedEval, setExpandedEval] = useState<string | null>(null);
+  const [selectedRunIndex, setSelectedRunIndex] = useState<Record<string, number>>({});
 
   useEffect(() => {
     fetchBranchAndLoadData();
@@ -178,15 +179,22 @@ export default function Evals() {
                   </div>
                   <div className="flex items-center gap-3">
                     {result ? (
-                      result.passed ? (
-                        <span className="px-3 py-1 text-xs font-semibold rounded-full bg-green-100 dark:bg-green-900/30 text-green-800 dark:text-green-200">
-                          PASS
-                        </span>
-                      ) : (
-                        <span className="px-3 py-1 text-xs font-semibold rounded-full bg-red-100 dark:bg-red-900/30 text-red-800 dark:text-red-200">
-                          FAIL
-                        </span>
-                      )
+                      <>
+                        {result.passed ? (
+                          <span className="px-3 py-1 text-xs font-semibold rounded-full bg-green-100 dark:bg-green-900/30 text-green-800 dark:text-green-200">
+                            PASS{result.passRate !== undefined ? ` (${result.passRate.toFixed(0)}%)` : ''}
+                          </span>
+                        ) : (
+                          <span className="px-3 py-1 text-xs font-semibold rounded-full bg-red-100 dark:bg-red-900/30 text-red-800 dark:text-red-200">
+                            FAIL{result.passRate !== undefined ? ` (${result.passRate.toFixed(0)}%)` : ''}
+                          </span>
+                        )}
+                        {result.runs && result.runs.length > 0 && (
+                          <span className="text-xs text-gray-500 dark:text-gray-400">
+                            {result.runs.filter((r: any) => r.passed).length}/{result.runs.length} runs
+                          </span>
+                        )}
+                      </>
                     ) : (
                       <span className="px-3 py-1 text-xs font-semibold rounded-full bg-gray-100 dark:bg-gray-800 text-gray-600 dark:text-gray-400">
                         NO RUN
@@ -233,65 +241,103 @@ export default function Evals() {
                     </div>
                   </div>
 
-                  {/* Second Row: Actual Output & Judge Reasoning */}
-                  {result ? (
-                    result.error ? (
-                      <div className="bg-red-100 dark:bg-red-900/30 border border-red-300 dark:border-red-800 rounded p-3">
-                        <p className="text-sm text-red-800 dark:text-red-200">
-                          Error: {result.error}
-                        </p>
+                  {/* Second Row: Actual Output & Judge Reasoning with Run Navigation */}
+                  {result && result.runs && result.runs.length > 0 ? (
+                    <>
+                      {/* Run Navigation */}
+                      <div className="flex items-center justify-center gap-3 bg-gray-100 dark:bg-gray-700 rounded-lg p-3">
+                        <button
+                          onClick={() => {
+                            const currentIndex = selectedRunIndex[evalItem.name] ?? 0;
+                            const newIndex = currentIndex > 0 ? currentIndex - 1 : result.runs.length - 1;
+                            setSelectedRunIndex({ ...selectedRunIndex, [evalItem.name]: newIndex });
+                          }}
+                          className="px-3 py-1 bg-gray-200 dark:bg-gray-600 hover:bg-gray-300 dark:hover:bg-gray-500 rounded text-sm font-medium"
+                        >
+                          ← Prev
+                        </button>
+                        <span className="text-sm font-medium text-gray-700 dark:text-gray-300">
+                          Run {((selectedRunIndex[evalItem.name] ?? 0) + 1)} / {result.runs.length}
+                          {' '}(Seed: {result.runs[selectedRunIndex[evalItem.name] ?? 0].seed})
+                          {result.runs[selectedRunIndex[evalItem.name] ?? 0].passed ? (
+                            <span className="ml-2 text-green-600 dark:text-green-400">✓ Pass</span>
+                          ) : (
+                            <span className="ml-2 text-red-600 dark:text-red-400">✗ Fail</span>
+                          )}
+                        </span>
+                        <button
+                          onClick={() => {
+                            const currentIndex = selectedRunIndex[evalItem.name] ?? 0;
+                            const newIndex = currentIndex < result.runs.length - 1 ? currentIndex + 1 : 0;
+                            setSelectedRunIndex({ ...selectedRunIndex, [evalItem.name]: newIndex });
+                          }}
+                          className="px-3 py-1 bg-gray-200 dark:bg-gray-600 hover:bg-gray-300 dark:hover:bg-gray-500 rounded text-sm font-medium"
+                        >
+                          Next →
+                        </button>
                       </div>
-                    ) : (
-                      <div className="grid grid-cols-2 gap-6">
-                        {/* Actual Output */}
-                        <div>
-                          <div className="flex items-center gap-2 mb-2">
-                            <h4 className="text-sm font-semibold text-gray-700 dark:text-gray-300">
-                              Actual Output:
-                            </h4>
-                            {result.agentCacheStatus === 'HIT' && (
-                              <span className="px-2 py-0.5 text-xs font-medium rounded-full bg-green-100 dark:bg-green-900/30 text-green-700 dark:text-green-300">
-                                💾 Cached
-                              </span>
-                            )}
-                            {result.agentCacheStatus === 'MISS' && (
-                              <span className="px-2 py-0.5 text-xs font-medium rounded-full bg-blue-100 dark:bg-blue-900/30 text-blue-700 dark:text-blue-300">
-                                🔄 Fresh
-                              </span>
-                            )}
-                          </div>
-                          <MessageBubble
-                            role="assistant"
-                            content={result.actualResponse}
-                            useMarkdown={true}
-                          />
-                        </div>
 
-                        {/* Judge Reasoning */}
-                        <div>
-                          <div className="flex items-center gap-2 mb-2">
-                            <h4 className="text-sm font-semibold text-gray-700 dark:text-gray-300">
-                              Judge Reasoning:
-                            </h4>
-                            {result.judgeCacheStatus === 'HIT' && (
-                              <span className="px-2 py-0.5 text-xs font-medium rounded-full bg-green-100 dark:bg-green-900/30 text-green-700 dark:text-green-300">
-                                💾 Cached
-                              </span>
-                            )}
-                            {result.judgeCacheStatus === 'MISS' && (
-                              <span className="px-2 py-0.5 text-xs font-medium rounded-full bg-blue-100 dark:bg-blue-900/30 text-blue-700 dark:text-blue-300">
-                                🔄 Fresh
-                              </span>
-                            )}
-                          </div>
-                          <div className="bg-white dark:bg-gray-900 border border-gray-300 dark:border-gray-600 rounded p-3">
-                            <p className="text-sm text-gray-800 dark:text-gray-200 whitespace-pre-wrap">
-                              {result.judgeReasoning}
+                      {(() => {
+                        const currentRun = result.runs[selectedRunIndex[evalItem.name] ?? 0];
+                        return currentRun.error ? (
+                          <div className="bg-red-100 dark:bg-red-900/30 border border-red-300 dark:border-red-800 rounded p-3">
+                            <p className="text-sm text-red-800 dark:text-red-200">
+                              Error: {currentRun.error}
                             </p>
                           </div>
-                        </div>
-                      </div>
-                    )
+                        ) : (
+                          <div className="grid grid-cols-2 gap-6">
+                            {/* Actual Output */}
+                            <div>
+                              <div className="flex items-center gap-2 mb-2">
+                                <h4 className="text-sm font-semibold text-gray-700 dark:text-gray-300">
+                                  Actual Output:
+                                </h4>
+                                {currentRun.agentCacheStatus === 'HIT' && (
+                                  <span className="px-2 py-0.5 text-xs font-medium rounded-full bg-amber-100 dark:bg-amber-900/30 text-amber-700 dark:text-amber-300">
+                                    Cached
+                                  </span>
+                                )}
+                                {currentRun.agentCacheStatus === 'MISS' && (
+                                  <span className="px-2 py-0.5 text-xs font-medium rounded-full bg-blue-100 dark:bg-blue-900/30 text-blue-700 dark:text-blue-300">
+                                    Fresh
+                                  </span>
+                                )}
+                              </div>
+                              <MessageBubble
+                                role="assistant"
+                                content={currentRun.actualResponse}
+                                useMarkdown={true}
+                              />
+                            </div>
+
+                            {/* Judge Reasoning */}
+                            <div>
+                              <div className="flex items-center gap-2 mb-2">
+                                <h4 className="text-sm font-semibold text-gray-700 dark:text-gray-300">
+                                  Judge Reasoning:
+                                </h4>
+                                {currentRun.judgeCacheStatus === 'HIT' && (
+                                  <span className="px-2 py-0.5 text-xs font-medium rounded-full bg-amber-100 dark:bg-amber-900/30 text-amber-700 dark:text-amber-300">
+                                    Cached
+                                  </span>
+                                )}
+                                {currentRun.judgeCacheStatus === 'MISS' && (
+                                  <span className="px-2 py-0.5 text-xs font-medium rounded-full bg-blue-100 dark:bg-blue-900/30 text-blue-700 dark:text-blue-300">
+                                    Fresh
+                                  </span>
+                                )}
+                              </div>
+                              <div className="bg-white dark:bg-gray-900 border border-gray-300 dark:border-gray-600 rounded p-3">
+                                <p className="text-sm text-gray-800 dark:text-gray-200 whitespace-pre-wrap">
+                                  {currentRun.judgeReasoning}
+                                </p>
+                              </div>
+                            </div>
+                          </div>
+                        );
+                      })()}
+                    </>
                   ) : (
                     <div className="bg-gray-100 dark:bg-gray-800 border border-gray-300 dark:border-gray-700 rounded p-3">
                       <p className="text-sm text-gray-500 dark:text-gray-500 italic">
