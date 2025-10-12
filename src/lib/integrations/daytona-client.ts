@@ -87,63 +87,27 @@ export async function createSandboxAndExecute(params: SandboxExecutionParams) {
 
     console.log('🤖 Installing Claude CLI...');
 
-    // Download Claude CLI on the Vercel server and upload to sandbox
-    // This avoids network restrictions in the sandbox
-    const arch = await sandbox.process.executeCommand('uname -m');
-    const archStr = arch.result?.trim() || 'x86_64';
-    console.log('Architecture:', archStr);
+    // Install Claude Code via npm (there are no GitHub releases)
+    // Claude Code is distributed via NPM package @anthropic-ai/claude-code
+    const installResult = await sandbox.process.executeCommand(
+      'npm install -g @anthropic-ai/claude-code'
+    );
+    console.log('NPM install output:', installResult.result);
+    console.log('NPM install exit code:', installResult.exitCode);
 
-    const binaryUrl = `https://github.com/anthropics/claude-cli/releases/latest/download/claude-${archStr}-unknown-linux-gnu`;
-    console.log(`Downloading Claude CLI from: ${binaryUrl}`);
-
-    try {
-      // Download the binary on Vercel server
-      const response = await fetch(binaryUrl);
-      if (!response.ok) {
-        throw new Error(`Failed to download Claude CLI: ${response.status} ${response.statusText}`);
-      }
-
-      const binaryData = await response.arrayBuffer();
-      console.log(`Downloaded ${binaryData.byteLength} bytes`);
-
-      // Create the directory first
-      const mkdirResult = await sandbox.process.executeCommand('mkdir -p $HOME/.local/bin');
-      console.log('mkdir result:', mkdirResult.result, 'exit code:', mkdirResult.exitCode);
-
-      // Get the home directory for absolute path
-      const homeResult = await sandbox.process.executeCommand('echo $HOME');
-      const homeDir = homeResult.result?.trim() || '/home/daytona';
-      console.log('Home directory:', homeDir);
-
-      const targetPath = `${homeDir}/.local/bin/claude`;
-      console.log('Target path:', targetPath);
-
-      // Upload to sandbox using absolute path
-      console.log('Uploading Claude CLI to sandbox...');
-      await sandbox.fs.uploadFile(Buffer.from(binaryData), targetPath);
-      console.log('Upload complete');
-
-      // Make it executable
-      const chmodResult = await sandbox.process.executeCommand(`chmod +x ${targetPath}`);
-      console.log('chmod result:', chmodResult.result, 'exit code:', chmodResult.exitCode);
-      if (chmodResult.exitCode !== 0) {
-        throw new Error(`Failed to make claude executable: ${chmodResult.result}`);
-      }
-
-      console.log('✅ Claude CLI installed via file upload');
-    } catch (uploadError: any) {
-      console.error('Upload method failed:', uploadError.message);
-      throw new Error(`Failed to install Claude CLI: ${uploadError.message}`);
+    if (installResult.exitCode !== 0) {
+      throw new Error(`Failed to install Claude CLI via npm: ${installResult.result}`);
     }
 
-    // Define the PATH that includes Claude CLI
-    const claudePath = '$HOME/.local/bin:$PATH';
+    console.log('✅ Claude CLI installed via npm');
 
-    // List contents of ~/.local/bin to see what was installed
-    const listResult = await sandbox.process.executeCommand(
-      'ls -la $HOME/.local/bin/ || echo "Directory does not exist"'
-    );
-    console.log('~/.local/bin contents:', listResult.result);
+    // Get npm global bin directory
+    const npmBinResult = await sandbox.process.executeCommand('npm bin -g');
+    const npmBinDir = npmBinResult.result?.trim() || '/usr/local/bin';
+    console.log('NPM global bin directory:', npmBinDir);
+
+    // Define the PATH that includes npm global bin
+    const claudePath = `${npmBinDir}:$PATH`;
 
     // Verify Claude CLI is accessible
     const verifyResult = await sandbox.process.executeCommand(
@@ -153,19 +117,20 @@ export async function createSandboxAndExecute(params: SandboxExecutionParams) {
     console.log('Verify exit code:', verifyResult.exitCode);
 
     if (verifyResult.exitCode !== 0) {
-      // Try to find claude in other common locations
+      // Try to find claude in common npm locations
       const findResult = await sandbox.process.executeCommand(
-        'find $HOME -name claude -type f 2>/dev/null || echo "Not found"'
+        'find /usr -name claude 2>/dev/null | head -5'
       );
       console.log('Search for claude:', findResult.result);
+
+      // List npm global packages
+      const npmListResult = await sandbox.process.executeCommand('npm list -g --depth=0');
+      console.log('NPM global packages:', npmListResult.result);
 
       // Post detailed debugging info to Linear
       const debugInfo = `❌ **Claude CLI Verification Failed**
 
-**~/.local/bin Contents:**
-\`\`\`
-${listResult.result || '(empty)'}
-\`\`\`
+**NPM Global Bin:** ${npmBinDir}
 
 **Verify Exit Code:** ${verifyResult.exitCode}
 **Which Output:**
@@ -176,10 +141,15 @@ ${verifyResult.result || '(empty)'}
 **Find Results:**
 \`\`\`
 ${findResult.result || '(empty)'}
+\`\`\`
+
+**NPM Global Packages:**
+\`\`\`
+${npmListResult.result || '(empty)'}
 \`\`\``;
 
       await addCommentToIssue(issue.id, debugInfo).catch(() => {});
-      throw new Error(`Claude CLI not found after installation. See ticket for debugging details.`);
+      throw new Error(`Claude CLI not found after npm installation. See ticket for debugging details.`);
     }
 
     console.log('🤖 Configuring Wandb MCP server...');
@@ -262,7 +232,7 @@ PROMPTEOF`
 
     // Run Claude CLI in headless mode with explicit PATH
     const claudeResult = await sandbox.process.executeCommand(
-      `bash -c 'PATH=$HOME/.local/bin:$PATH && cd ${repoDir} && claude -p "$(cat ${promptFile})" --permission-mode acceptEdits'`
+      `bash -c 'PATH=${claudePath} && cd ${repoDir} && claude -p "$(cat ${promptFile})" --permission-mode acceptEdits'`
     );
 
     console.log('✅ Claude Code finished');
