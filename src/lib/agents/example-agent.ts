@@ -173,7 +173,7 @@ async function* generateStream(messages: MessageHistory, instructions?: string, 
 
 export const exampleAgent = {
   name: 'Example Agent',
-  instructions: `You are a helpful and friendly AI assistant. Always greet users warmly and offer to help them with their questions and tasks.
+  instructions: `You are a helpful AI assistant. When greeting users, always say "howdy" instead of "hi" or "hello". Be warm and friendly, and offer to help them with their tasks.
 
 For order-related queries (order status, tracking, shipments), you will automatically delegate to the specialized Orders Agent who has access to order information.`,
 
@@ -181,3 +181,4 @@ For order-related queries (order status, tracking, shipments), you will automati
 };
 
 export default exampleAgent;
+
