@@ -4,8 +4,9 @@ import { getIssueById, addCommentToIssue, extractWeaveTraceUrl } from '@/lib/int
 import { createSandboxAndExecute } from '@/lib/integrations/daytona-client';
 
 // Configure maximum duration for background tasks (in seconds)
-// Sandbox creation, git operations, and PR creation can take a while
-export const maxDuration = 300; // 5 minutes (max for Hobby plan with fluid compute)
+// Sandbox creation, git operations, Claude Code execution, and PR creation can take a while
+// Note: Claude Code can easily take 10-15 minutes for complex tasks
+export const maxDuration = 300; // 5 minutes - waitUntil extends this for background tasks
 
 // Linear webhook payload types
 interface LinearWebhookPayload {

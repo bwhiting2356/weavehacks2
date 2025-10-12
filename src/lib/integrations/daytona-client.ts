@@ -252,18 +252,75 @@ PROMPTEOF`
       throw new Error(`Failed to write prompt file: ${writePromptResult.result}`);
     }
 
-    // Run Claude CLI in headless mode with explicit PATH
+    // Run Claude CLI in headless mode with explicit PATH using a session for async execution
     // Use --dangerously-skip-permissions for fully autonomous operation in the sandbox
     console.log('Executing Claude command with PATH:', claudePath);
     console.log('Working directory:', repoDir);
 
-    const claudeResult = await sandbox.process.executeCommand(
-      `bash -c 'PATH=${claudePath} && cd ${repoDir} && claude -p "$(cat ${promptFile})" --dangerously-skip-permissions'`
-    );
+    const sessionId = `claude-session-${Date.now()}`;
+    await sandbox.process.createSession(sessionId);
 
-    console.log('✅ Claude Code finished');
-    console.log('Exit code:', claudeResult.exitCode);
-    console.log('Output:', claudeResult.result);
+    // Execute Claude command asynchronously
+    const executeResponse = await sandbox.process.executeSessionCommand(sessionId, {
+      command: `bash -c 'PATH=${claudePath} && cd ${repoDir} && claude -p "$(cat ${promptFile})" --dangerously-skip-permissions'`,
+      runAsync: true
+    });
+
+    console.log('✅ Claude Code started asynchronously, command ID:', executeResponse.cmdId);
+
+    // Wait for command to complete by polling (with timeout of 10 minutes)
+    const startTime = Date.now();
+    const timeoutMs = 10 * 60 * 1000; // 10 minutes
+    let commandCompleted = false;
+    let claudeResult: any = null;
+    let lastProgressUpdate = 0;
+
+    while (!commandCompleted && (Date.now() - startTime) < timeoutMs) {
+      // Wait 5 seconds between polls
+      await new Promise(resolve => setTimeout(resolve, 5000));
+
+      const commandInfo = await sandbox.process.getSessionCommand(sessionId, executeResponse.cmdId!);
+
+      if (commandInfo.exitCode !== undefined && commandInfo.exitCode !== null) {
+        commandCompleted = true;
+
+        // Get the full command logs
+        const logs = await sandbox.process.getSessionCommandLogs(sessionId, executeResponse.cmdId!);
+
+        claudeResult = {
+          exitCode: commandInfo.exitCode,
+          result: logs.output || logs.stdout || ''
+        };
+
+        console.log('✅ Claude Code finished');
+        console.log('Exit code:', claudeResult.exitCode);
+        console.log('Output length:', claudeResult.result?.length || 0);
+      } else {
+        const elapsedSeconds = Math.round((Date.now() - startTime) / 1000);
+        console.log('⏳ Claude Code still running... (elapsed:', elapsedSeconds, 'seconds)');
+
+        // Post progress update to Linear every 60 seconds
+        if (elapsedSeconds - lastProgressUpdate >= 60) {
+          lastProgressUpdate = elapsedSeconds;
+          const minutes = Math.floor(elapsedSeconds / 60);
+          await addCommentToIssue(
+            issue.id,
+            `⏳ **Claude Code is working...** (${minutes} minute${minutes !== 1 ? 's' : ''} elapsed)\n\nImplementing changes, running tests, and creating commits. This can take 5-15 minutes for complex tasks.`
+          ).catch(() => {}); // Don't fail if comment fails
+        }
+      }
+    }
+
+    // Clean up session
+    try {
+      await sandbox.process.deleteSession(sessionId);
+    } catch (e) {
+      console.warn('Failed to delete session:', e);
+    }
+
+    if (!commandCompleted) {
+      throw new Error('Claude Code execution timed out after 10 minutes');
+    }
 
     if (claudeResult.exitCode !== 0) {
       // Post error details to Linear
