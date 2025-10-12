@@ -70,8 +70,9 @@ export async function POST(request: NextRequest) {
       return NextResponse.json({ message: 'Event ignored' });
     }
 
-    // Check if this is an assignment change
+    // Check if this is an assignment change (not just any update)
     const wasAssigned =
+      payload.updatedFrom?.assigneeId !== undefined &&
       payload.updatedFrom?.assigneeId !== payload.data.assigneeId &&
       payload.data.assigneeId !== null;
 

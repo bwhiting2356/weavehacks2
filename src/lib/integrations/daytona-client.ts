@@ -177,11 +177,6 @@ export async function createSandboxAndExecute(params: SandboxExecutionParams) {
     }
     console.log('✅ Changes pushed to branch successfully');
 
-    await addCommentToIssue(
-      issue.id,
-      `✅ **Changes committed!**\n\nBranch: \`${issue.branchName}\`\nCommit: Bot test commit\nTimestamp: ${timestamp}\n\nCreating pull request...`
-    );
-
     // Step 6: Create PR using GitHub REST API
     console.log('📋 Step 6: Creating pull request via GitHub API');
 
