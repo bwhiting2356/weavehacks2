@@ -1,4 +1,4 @@
-import { readdir, readFile } from 'fs/promises';
+import { readdir, readFile, writeFile } from 'fs/promises';
 import { join, resolve } from 'path';
 import { config } from 'dotenv';
 import { Eval, EvalResult } from '../src/lib/types/evals';
@@ -25,7 +25,7 @@ async function judgeResponse(
   genAI: any,
   userMessage: string,
   actualResponse: string,
-  criteria: string
+  expectedOutput: string
 ): Promise<{ passed: boolean; reasoning: string }> {
   const judgeModel = genAI.getGenerativeModel({ model: 'gemini-2.5-flash' });
 
@@ -35,14 +35,14 @@ User's message: "${userMessage}"
 
 AI's response: "${actualResponse}"
 
-Evaluation criteria: ${criteria}
+Expected output: ${expectedOutput}
 
-Based on the criteria, does the AI's response meet the quality standards?
+Based on the expected output, does the AI's response meet the quality standards?
 
 Respond in the following JSON format:
 {
   "passed": true or false,
-  "reasoning": "Brief explanation of why the response did or did not meet the criteria"
+  "reasoning": "Brief explanation of why the response did or did not meet the expected output"
 }`;
 
   const result = await judgeModel.generateContent(prompt);
@@ -63,13 +63,13 @@ Respond in the following JSON format:
 
 async function runEval(exampleAgent: any, genAI: any, evalData: Eval): Promise<EvalResult> {
   try {
-    // Validate that we have messages
-    if (!evalData.messages || evalData.messages.length === 0) {
-      throw new Error('No messages found in eval');
+    // Validate that we have input
+    if (!evalData.input || evalData.input.length === 0) {
+      throw new Error('No input found in eval');
     }
 
     // Get the last user message for the judge
-    const lastUserMessage = evalData.messages
+    const lastUserMessage = evalData.input
       .filter(m => m.role === 'user')
       .pop();
 
@@ -79,7 +79,7 @@ async function runEval(exampleAgent: any, genAI: any, evalData: Eval): Promise<E
 
     // Pass the full message history to the agent
     let actualResponse = '';
-    for await (const chunk of exampleAgent.generateStream(evalData.messages)) {
+    for await (const chunk of exampleAgent.generateStream(evalData.input)) {
       actualResponse += chunk;
     }
 
@@ -88,14 +88,14 @@ async function runEval(exampleAgent: any, genAI: any, evalData: Eval): Promise<E
       genAI,
       lastUserMessage.content,
       actualResponse.trim(),
-      evalData.criteria
+      evalData.expectedOutput
     );
 
     return {
       name: evalData.name,
       passed: judgment.passed,
       actualResponse: actualResponse.trim(),
-      criteria: evalData.criteria,
+      expectedOutput: evalData.expectedOutput,
       judgeReasoning: judgment.reasoning,
     };
   } catch (error) {
@@ -103,7 +103,7 @@ async function runEval(exampleAgent: any, genAI: any, evalData: Eval): Promise<E
       name: evalData.name,
       passed: false,
       actualResponse: '',
-      criteria: evalData.criteria,
+      expectedOutput: evalData.expectedOutput,
       judgeReasoning: '',
       error: error instanceof Error ? error.message : 'Unknown error',
     };
@@ -147,6 +147,11 @@ async function main() {
   console.log('━'.repeat(50));
   console.log(`Summary: ${passed} passed, ${failed} failed out of ${results.length} total`);
   console.log('━'.repeat(50));
+
+  // Save results to JSON file
+  const resultsPath = join(process.cwd(), 'eval-results.json');
+  await writeFile(resultsPath, JSON.stringify(results, null, 2));
+  console.log(`\nResults saved to: ${resultsPath}`);
 
   // Exit with error code if any failed
   process.exit(failed > 0 ? 1 : 0);

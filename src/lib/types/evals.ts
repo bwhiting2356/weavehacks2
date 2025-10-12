@@ -2,8 +2,8 @@ import { Message } from './messages';
 
 export interface Eval {
   name: string;
-  messages: Message[];
-  criteria: string;
+  input: Message[];
+  expectedOutput: string;
 }
 
 export interface EvalWithFilename extends Eval {
@@ -14,7 +14,7 @@ export interface EvalResult {
   name: string;
   passed: boolean;
   actualResponse: string;
-  criteria: string;
+  expectedOutput: string;
   judgeReasoning: string;
   error?: string;
 }
