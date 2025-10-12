@@ -235,11 +235,12 @@ PROMPTEOF`
     }
 
     // Run Claude CLI in headless mode with explicit PATH
+    // Use --dangerously-skip-permissions for fully autonomous operation in the sandbox
     console.log('Executing Claude command with PATH:', claudePath);
     console.log('Working directory:', repoDir);
 
     const claudeResult = await sandbox.process.executeCommand(
-      `bash -c 'PATH=${claudePath} && cd ${repoDir} && claude -p "$(cat ${promptFile})" --permission-mode acceptEdits'`
+      `bash -c 'PATH=${claudePath} && cd ${repoDir} && claude -p "$(cat ${promptFile})" --dangerously-skip-permissions'`
     );
 
     console.log('✅ Claude Code finished');
