@@ -235,19 +235,34 @@ PROMPTEOF`
     }
 
     // Run Claude CLI in headless mode with explicit PATH
+    console.log('Executing Claude command with PATH:', claudePath);
+    console.log('Working directory:', repoDir);
+
     const claudeResult = await sandbox.process.executeCommand(
       `bash -c 'PATH=${claudePath} && cd ${repoDir} && claude -p "$(cat ${promptFile})" --permission-mode acceptEdits'`
     );
 
     console.log('✅ Claude Code finished');
     console.log('Exit code:', claudeResult.exitCode);
+    console.log('Output:', claudeResult.result);
 
     if (claudeResult.exitCode !== 0) {
+      // Post error details to Linear
+      await addCommentToIssue(
+        issue.id,
+        `❌ **Claude Code Execution Failed**\n\nExit code: ${claudeResult.exitCode}\n\n**Output:**\n\`\`\`\n${claudeResult.result?.substring(0, 2000) || '(empty)'}\n\`\`\``
+      ).catch(() => {});
       throw new Error(`Claude Code execution failed: ${claudeResult.result}`);
     }
 
     const agentOutput = claudeResult.result || '';
     console.log('Claude output length:', agentOutput.length);
+
+    // Post Claude output to Linear for debugging
+    await addCommentToIssue(
+      issue.id,
+      `📝 **Claude Code Execution Complete**\n\nExit code: ${claudeResult.exitCode}\n\n**Output (first 2000 chars):**\n\`\`\`\n${agentOutput.substring(0, 2000)}\n\`\`\`\n\n${agentOutput.length > 2000 ? `...(${agentOutput.length - 2000} more characters)` : ''}`
+    ).catch(() => {});
 
     // Check if commits were made by comparing with main
     const commitCheckResult = await sandbox.process.executeCommand(
