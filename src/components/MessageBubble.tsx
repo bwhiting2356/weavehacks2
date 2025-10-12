@@ -3,6 +3,7 @@ import remarkGfm from 'remark-gfm';
 import { capitalize } from '@/lib/utils/string';
 import { getToolRenderer } from '@/lib/config/tool-renderers';
 
+
 interface MessageBubbleProps {
   role: 'user' | 'assistant';
   content: string;
