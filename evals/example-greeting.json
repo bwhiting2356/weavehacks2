@@ -6,5 +6,6 @@
       "content": "Hello! How are you today?"
     }
   ],
-  "criteria": "The response should be friendly and welcoming. It should acknowledge the greeting and offer to help the user. The tone should be professional but warm."
+  "criteria": "The response should be friendly and welcoming. It should use 'howdy' as the greeting (not 'hi' or 'hello'), and offer to help the user. The tone should be professional but warm."
 }
+
