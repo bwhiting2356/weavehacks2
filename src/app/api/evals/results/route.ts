@@ -165,7 +165,7 @@ function parseEvalLogs(logs: string): EvalResult[] {
   let currentResponse: string | null = null;
   let currentReasoning: string | null = null;
   let currentError: string | null = null;
-  let currentCriteria: string = '';
+  let currentExpectedOutput: string = '';
 
   for (let i = 0; i < lines.length; i++) {
     const line = lines[i];
@@ -180,7 +180,7 @@ function parseEvalLogs(logs: string): EvalResult[] {
           passed: currentPassed,
           judgeReasoning: currentReasoning || '',
           actualResponse: currentResponse || '',
-          criteria: currentCriteria,
+          expectedOutput: currentExpectedOutput,
           error: currentError || undefined,
         });
       }
@@ -191,7 +191,7 @@ function parseEvalLogs(logs: string): EvalResult[] {
       currentResponse = null;
       currentReasoning = null;
       currentError = null;
-      currentCriteria = '';
+      currentExpectedOutput = '';
       continue;
     }
 
@@ -228,7 +228,7 @@ function parseEvalLogs(logs: string): EvalResult[] {
       passed: currentPassed,
       judgeReasoning: currentReasoning || '',
       actualResponse: currentResponse || '',
-      criteria: currentCriteria,
+      expectedOutput: currentExpectedOutput,
       error: currentError || undefined,
     });
   }
