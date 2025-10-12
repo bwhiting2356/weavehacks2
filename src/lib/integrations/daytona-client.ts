@@ -262,15 +262,18 @@ PROMPTEOF`
 
     console.log('✅ Claude Code started asynchronously, command ID:', executeResponse.cmdId);
 
-    // Wait for command to complete by polling (with timeout of 10 minutes)
+    // Wait for command to complete by polling (with timeout of 15 minutes)
     const startTime = Date.now();
-    const timeoutMs = 10 * 60 * 1000; // 10 minutes
+    const timeoutMs = 15 * 60 * 1000; // 15 minutes
     let commandCompleted = false;
     let claudeResult: any = null;
     let lastProgressUpdate = 0;
     let consecutiveErrors = 0;
     const maxConsecutiveErrors = 3;
     let pollCount = 0;
+    let timeoutWarningSent = false;
+    let lastHealthCheck = Date.now();
+    const healthCheckIntervalMs = 5 * 60 * 1000; // Check sandbox health every 5 minutes
 
     while (!commandCompleted && (Date.now() - startTime) < timeoutMs) {
       // Wait before polling (2 seconds for first poll, 5 seconds after)
@@ -300,21 +303,67 @@ PROMPTEOF`
           console.log('Output length:', claudeResult.result?.length || 0);
         } else {
           const elapsedSeconds = Math.round((Date.now() - startTime) / 1000);
+          const elapsedMinutes = Math.floor(elapsedSeconds / 60);
           console.log('⏳ Claude Code still running... (elapsed:', elapsedSeconds, 'seconds)');
 
           // Post progress update to Linear every 60 seconds
           if (elapsedSeconds - lastProgressUpdate >= 60) {
             lastProgressUpdate = elapsedSeconds;
-            const minutes = Math.floor(elapsedSeconds / 60);
             await addCommentToIssue(
               issue.id,
-              `⏳ **Claude Code is working...** (${minutes} minute${minutes !== 1 ? 's' : ''} elapsed)\n\nImplementing changes, running tests, and creating commits. This can take 5-15 minutes for complex tasks.`
-            ).catch(() => {}); // Don't fail if comment fails
+              `⏳ **Claude Code is working...** (${elapsedMinutes} minute${elapsedMinutes !== 1 ? 's' : ''} elapsed)\n\nImplementing changes, running tests, and creating commits. This can take 5-15 minutes for complex tasks.`
+            ).catch((err) => {
+              console.error('Failed to post progress update:', err);
+            });
+          }
+
+          // Send timeout warning at 12 minutes (3 minutes before 15-minute timeout)
+          if (elapsedMinutes >= 12 && !timeoutWarningSent) {
+            timeoutWarningSent = true;
+            await addCommentToIssue(
+              issue.id,
+              `⚠️ **Long-running task warning**\n\nClaude Code has been running for ${elapsedMinutes} minutes. The task will timeout at 15 minutes if not completed. This is unusual and may indicate:\n- A particularly complex implementation\n- Claude Code is waiting for user input (which won't work in autonomous mode)\n- An infinite loop or hung process\n\nMonitoring continues...`
+            ).catch((err) => {
+              console.error('Failed to post timeout warning:', err);
+            });
+          }
+
+          // Perform periodic health checks on the sandbox
+          const timeSinceLastHealthCheck = Date.now() - lastHealthCheck;
+          if (timeSinceLastHealthCheck >= healthCheckIntervalMs) {
+            lastHealthCheck = Date.now();
+            console.log('🏥 Performing sandbox health check...');
+
+            try {
+              // Try a simple command to verify sandbox is responsive
+              const healthCheckResult = await sandbox.process.executeCommand('echo "health_check_ok"');
+
+              if (healthCheckResult.exitCode === 0 && healthCheckResult.result?.includes('health_check_ok')) {
+                console.log('✅ Sandbox health check passed');
+              } else {
+                console.warn('⚠️ Sandbox health check returned unexpected result:', healthCheckResult);
+                await addCommentToIssue(
+                  issue.id,
+                  `⚠️ **Sandbox Health Warning**\n\nSandbox responded but with unexpected result. The task may be experiencing issues.\n\nElapsed time: ${elapsedMinutes} minutes`
+                ).catch((err) => {
+                  console.error('Failed to post health warning:', err);
+                });
+              }
+            } catch (healthError: any) {
+              console.error('❌ Sandbox health check failed:', healthError.message);
+              await addCommentToIssue(
+                issue.id,
+                `❌ **Sandbox Health Check Failed**\n\nThe Daytona sandbox may be unresponsive.\n\nError: ${healthError.message}\nElapsed time: ${elapsedMinutes} minutes\n\nClaude Code execution may fail. Continuing to monitor...`
+              ).catch((err) => {
+                console.error('Failed to post health check failure:', err);
+              });
+            }
           }
         }
       } catch (pollingError: any) {
         consecutiveErrors++;
         const elapsedSeconds = Math.round((Date.now() - startTime) / 1000);
+        const elapsedMinutes = Math.floor(elapsedSeconds / 60);
         console.error(`⚠️ Error polling session command (attempt ${consecutiveErrors}/${maxConsecutiveErrors}):`, pollingError.message);
 
         // Log detailed error info
@@ -323,21 +372,55 @@ PROMPTEOF`
           cmdId: executeResponse.cmdId,
           elapsedSeconds,
           errorMessage: pollingError.message,
-          errorStack: pollingError.stack
+          errorStack: pollingError.stack,
+          errorType: pollingError.constructor?.name,
+          statusCode: pollingError.statusCode || pollingError.status
         });
 
         if (consecutiveErrors >= maxConsecutiveErrors) {
+          const errorDetails = `❌ **Polling Error - Task Failed**
+
+Failed to check Claude Code status after ${consecutiveErrors} consecutive attempts.
+
+**Error:** ${pollingError.message}
+**Error Type:** ${pollingError.constructor?.name || 'Unknown'}
+**Elapsed Time:** ${elapsedMinutes} minute${elapsedMinutes !== 1 ? 's' : ''}
+**Session ID:** \`${sessionId}\`
+**Command ID:** \`${executeResponse.cmdId}\`
+
+**Possible Causes:**
+- Daytona sandbox became unresponsive
+- Network connectivity issues
+- Sandbox resource exhaustion
+- API rate limiting
+
+**Next Steps:**
+- Check Daytona sandbox status manually
+- Review server logs for more details
+- Try re-running the task`;
+
           // Post error to Linear before throwing
-          await addCommentToIssue(
-            issue.id,
-            `❌ **Polling Error**\n\nFailed to check Claude Code status after ${consecutiveErrors} attempts.\n\nError: ${pollingError.message}\n\nElapsed time: ${Math.floor(elapsedSeconds / 60)} minutes`
-          ).catch(() => {});
+          await addCommentToIssue(issue.id, errorDetails).catch((commentErr) => {
+            console.error('Failed to post polling error to Linear:', commentErr);
+          });
 
           throw new Error(`Failed to poll session command after ${maxConsecutiveErrors} consecutive errors: ${pollingError.message}`);
         }
 
-        // Continue polling - the delay at the start of the loop will provide exponential backoff
-        console.log(`Will retry polling in ${5000 * consecutiveErrors}ms...`);
+        // Post warning to Linear on first error
+        if (consecutiveErrors === 1) {
+          await addCommentToIssue(
+            issue.id,
+            `⚠️ **Polling Warning**\n\nEncountered error while checking Claude Code status. Will retry (attempt ${consecutiveErrors}/${maxConsecutiveErrors}).\n\nError: ${pollingError.message}`
+          ).catch((commentErr) => {
+            console.error('Failed to post polling warning to Linear:', commentErr);
+          });
+        }
+
+        // Continue polling with exponential backoff
+        const backoffDelay = 5000 * consecutiveErrors;
+        console.log(`Will retry polling in ${backoffDelay}ms...`);
+        await new Promise(resolve => setTimeout(resolve, backoffDelay));
       }
     }
 
@@ -349,7 +432,31 @@ PROMPTEOF`
     }
 
     if (!commandCompleted) {
-      throw new Error('Claude Code execution timed out after 10 minutes');
+      const timeoutMinutes = Math.floor(timeoutMs / 60000);
+      const errorMessage = `❌ **Execution Timeout**
+
+Claude Code execution timed out after ${timeoutMinutes} minutes without completing.
+
+**Session ID:** \`${sessionId}\`
+**Command ID:** \`${executeResponse.cmdId}\`
+**Sandbox ID:** \`${sandbox.id}\`
+
+**This could indicate:**
+- Task complexity exceeded time limits
+- Claude Code is waiting for input (not supported in autonomous mode)
+- Process hung or entered infinite loop
+- Sandbox resource constraints
+
+**Recommendations:**
+- Break down complex tasks into smaller tickets
+- Review task requirements for ambiguity
+- Check sandbox resource limits`;
+
+      await addCommentToIssue(issue.id, errorMessage).catch((err) => {
+        console.error('Failed to post timeout error to Linear:', err);
+      });
+
+      throw new Error(`Claude Code execution timed out after ${timeoutMinutes} minutes`);
     }
 
     if (claudeResult.exitCode !== 0) {
