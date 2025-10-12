@@ -134,8 +134,8 @@ async function* generateStream(messages: MessageHistory, instructions?: string, 
 
   // Generate trace URL filtering by conversation ID
   if (conversationId) {
-    const projectName = process.env.WEAVE_PROJECT_NAME;
-    const wandbEntity = process.env.WANDB_ENTITY;
+    const projectName = process.env.WEAVE_PROJECT_NAME?.trim();
+    const wandbEntity = process.env.WANDB_ENTITY?.trim();
 
     console.log('Trace URL generation:', {
       hasConversationId: !!conversationId,

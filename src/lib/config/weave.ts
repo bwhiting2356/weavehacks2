@@ -8,9 +8,9 @@ export async function initWeave() {
     return weaveClient;
   }
 
-  const apiKey = process.env.WANDB_API_KEY;
-  const projectName = process.env.WEAVE_PROJECT_NAME;
-  const wandbEntity = process.env.WANDB_ENTITY;
+  const apiKey = process.env.WANDB_API_KEY?.trim();
+  const projectName = process.env.WEAVE_PROJECT_NAME?.trim();
+  const wandbEntity = process.env.WANDB_ENTITY?.trim();
 
   console.log('Weave initialization attempt:', {
     hasApiKey: !!apiKey,
