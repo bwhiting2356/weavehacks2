@@ -9,6 +9,10 @@ interface Message {
   role: 'user' | 'assistant';
   content: string;
   traceUrl?: string;
+  toolCall?: {
+    name: string;
+    data: any;
+  };
 }
 
 export default function AgentChat() {
@@ -102,6 +106,21 @@ export default function AgentChat() {
                         : msg
                     )
                   );
+                } else if (parsed.type === 'tool_call') {
+                  // Tool call event - update message with tool call data
+                  setMessages((prev) =>
+                    prev.map((msg) =>
+                      msg.id === assistantMessageId
+                        ? {
+                            ...msg,
+                            toolCall: {
+                              name: parsed.name,
+                              data: parsed.data
+                            }
+                          }
+                        : msg
+                    )
+                  );
                 } else if (parsed.type === 'done') {
                   // Streaming is complete, update trace URL if available
                   if (parsed.traceUrl) {
@@ -150,11 +169,12 @@ export default function AgentChat() {
         )}
         {messages.map((message) => (
           <div key={message.id}>
-            {message.content ? (
+            {message.content || message.toolCall ? (
               <MessageBubble
                 role={message.role}
                 content={message.content}
                 traceUrl={message.traceUrl}
+                toolCall={message.toolCall}
               />
             ) : (
               <div className="flex flex-col items-start">

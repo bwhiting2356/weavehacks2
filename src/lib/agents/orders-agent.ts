@@ -1,4 +1,4 @@
-import { GoogleGenerativeAI } from '@google/generative-ai';
+import { GoogleGenerativeAI, SchemaType } from '@google/generative-ai';
 import * as weave from 'weave';
 import type { MessageHistory } from '../types/messages';
 import { getRequestOptions } from './example-agent';
@@ -16,9 +16,20 @@ const MOCK_ORDER = {
 };
 
 // Orders tool - returns single hard-coded order
-export const getOrderInfo = weave.op(async (query: string): Promise<string> => {
-  return JSON.stringify(MOCK_ORDER, null, 2);
+export const getOrderInfo = weave.op(async (): Promise<typeof MOCK_ORDER> => {
+  return MOCK_ORDER;
 });
+
+// Define function declaration for Gemini
+const getOrderInfoDeclaration = {
+  name: 'getOrderInfo',
+  description: 'Retrieves the current user\'s order information. This function requires NO arguments or parameters - simply call it directly whenever the user asks about their order, order status, tracking, or shipment. It will automatically return their order details including order ID, customer name, items, total, status, tracking number, and estimated delivery date.',
+  parameters: {
+    type: SchemaType.OBJECT,
+    properties: {},
+    required: []
+  }
+};
 
 export const genAI = new GoogleGenerativeAI(
   process.env.GOOGLE_GENERATIVE_AI_API_KEY || ''
@@ -67,62 +78,116 @@ async function* generateStream(
   instructions?: string,
   conversationId?: string,
   seed?: number
-): AsyncGenerator<string | { type: 'trace_url', url: string }> {
+): AsyncGenerator<string | { type: 'trace_url' | 'tool_call', url?: string, name?: string, data?: any }> {
   const systemInstruction = instructions || ordersAgent.instructions;
 
-  // First, check if we should use the orders tool
-  const lastMessage = messages[messages.length - 1];
-  if (lastMessage && lastMessage.role === 'user') {
-    const query = lastMessage.content.toLowerCase();
+  // Convert message history to Gemini's chat format
+  const contents = messages.map(msg => ({
+    role: msg.role === 'assistant' ? 'model' : 'user',
+    parts: [{ text: msg.content }],
+  }));
 
-    // If the query is about orders, use the tool directly
-    if (query.includes('order') || query.includes('ord-')) {
-      const orderInfo = await getOrderInfo(lastMessage.content);
-
-      // Create a response that includes the tool result
-      const toolResponse = `Based on the order information:\n\n${orderInfo}\n\nHow can I help you with this order?`;
-      yield toolResponse;
-
-      // Log the tool call
-      const logCall = await weave.op(async (msgs: MessageHistory, response: string, convId?: string) => {
-        return {
-          messages: msgs,
-          response,
-          conversationId: convId,
-          timestamp: new Date().toISOString(),
-          toolUsed: 'getOrderInfo'
-        };
-      })(messages, toolResponse, conversationId);
-
-      return;
-    }
-  }
-
-  // Otherwise, use the LLM
-  const { stream, conversationId: trackedConversationId } = await initiateStream(
-    messages,
-    systemInstruction,
-    conversationId,
-    seed
+  // Use seed-specific model if seed is provided
+  const requestOptions = getRequestOptions(seed);
+  const model = genAI.getGenerativeModel(
+    {
+      model: 'gemini-2.5-flash',
+      tools: [{ functionDeclarations: [getOrderInfoDeclaration] }]
+    },
+    requestOptions
   );
 
-  let fullResponse = '';
-  for await (const chunk of stream.stream) {
-    const text = chunk.text();
-    if (text) {
-      fullResponse += text;
-      yield text;
-    }
+  // Use temperature=0 for deterministic responses when caching is enabled
+  const generationConfig = process.env.ENABLE_LLM_CACHE === 'true'
+    ? { temperature: 0, ...(seed !== undefined && { seed }) }
+    : (seed !== undefined ? { seed } : undefined);
+
+  const requestConfig: any = {
+    contents,
+    systemInstruction: { role: 'system', parts: [{ text: systemInstruction }] },
+  };
+
+  if (generationConfig) {
+    requestConfig.generationConfig = generationConfig;
   }
 
-  const logCall = await weave.op(async (msgs: MessageHistory, response: string, convId?: string) => {
-    return {
-      messages: msgs,
-      response,
-      conversationId: convId,
-      timestamp: new Date().toISOString()
-    };
-  })(messages, fullResponse, conversationId);
+  // Initial call to LLM with function declarations
+  const result = await model.generateContentStream(requestConfig);
+
+  let functionCallDetected = false;
+  let toolCallData: any = null;
+
+  // Process the stream and check for function calls
+  for await (const chunk of result.stream) {
+    const functionCalls = chunk.functionCalls();
+
+    if (functionCalls && functionCalls.length > 0) {
+      functionCallDetected = true;
+
+      // Execute the function
+      for (const call of functionCalls) {
+        if (call.name === 'getOrderInfo') {
+          const orderData = await getOrderInfo();
+          toolCallData = orderData;
+
+          // Emit tool call event with structured data for UI rendering
+          yield {
+            type: 'tool_call',
+            name: 'getOrderInfo',
+            data: orderData
+          };
+
+          // Log the tool call
+          await weave.op(async (msgs: MessageHistory, data: any, convId?: string) => {
+            return {
+              messages: msgs,
+              orderData: data,
+              conversationId: convId,
+              timestamp: new Date().toISOString(),
+              toolUsed: 'getOrderInfo'
+            };
+          })(messages, orderData, conversationId);
+
+          // Make second call with function response
+          const followUpContents = [
+            ...contents,
+            {
+              role: 'model' as const,
+              parts: [{ functionCall: { name: call.name, args: {} } }]
+            },
+            {
+              role: 'user' as const,
+              parts: [{
+                functionResponse: {
+                  name: call.name,
+                  response: { result: orderData }
+                }
+              }]
+            }
+          ];
+
+          const followUpResult = await model.generateContentStream({
+            ...requestConfig,
+            contents: followUpContents
+          });
+
+          // Stream the conversational response
+          for await (const followUpChunk of followUpResult.stream) {
+            const text = followUpChunk.text();
+            if (text) {
+              yield text;
+            }
+          }
+        }
+      }
+    } else {
+      // No function call, just stream the text
+      const text = chunk.text();
+      if (text) {
+        yield text;
+      }
+    }
+  }
 
   // Generate trace URL filtering by conversation ID
   if (conversationId) {
@@ -155,7 +220,7 @@ export const ordersAgent = {
 - Answering questions about specific orders
 - Providing order history information
 
-You have access to order information through the getOrderInfo tool. Always be helpful, professional, and clear in your responses. If you need to look up order information, ask for the order ID (ORD-XXX format) or customer name.`,
+IMPORTANT: You have access to the getOrderInfo function that retrieves the user's order information. This function requires NO parameters - just call it directly whenever the user asks about their order. Do NOT ask the user for order IDs or additional information. Simply call the function immediately when they ask about orders.`,
 
   generateStream,
   tool: getOrderInfo, // Export the tool for delegation

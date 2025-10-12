@@ -84,7 +84,7 @@ const initiateStream = weave.op(async (messages: MessageHistory, systemInstructi
   return { stream: result, conversationId };
 });
 
-async function* generateStream(messages: MessageHistory, instructions?: string, conversationId?: string, seed?: number): AsyncGenerator<string | { type: 'trace_url', url: string }> {
+async function* generateStream(messages: MessageHistory, instructions?: string, conversationId?: string, seed?: number): AsyncGenerator<string | { type: 'trace_url' | 'tool_call', url?: string, name?: string, data?: any }> {
   const systemInstruction = instructions || exampleAgent.instructions;
 
   // Check if this is an orders-related query and delegate to orders agent
