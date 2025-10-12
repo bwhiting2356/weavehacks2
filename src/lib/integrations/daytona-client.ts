@@ -101,17 +101,30 @@ export async function createSandboxAndExecute(params: SandboxExecutionParams) {
     const installClaudeResult = await sandbox.process.executeCommand(
       `curl -fsSL https://claude.ai/install.sh | bash && echo "export PATH=\$HOME/.local/bin:\$PATH" >> ~/.bashrc`
     );
+    console.log('Install output:', installClaudeResult.result);
+    console.log('Install exit code:', installClaudeResult.exitCode);
+
     if (installClaudeResult.exitCode !== 0) {
       console.error('Warning: Failed to install Claude Code CLI:', installClaudeResult.result);
-    } else {
-      console.log('✅ Claude Code CLI installed');
     }
+
+    // Check where claude was installed
+    const whereResult = await sandbox.process.executeCommand(
+      `bash -c 'export PATH=$HOME/.local/bin:$PATH && which claude'`
+    );
+    console.log('Claude location:', whereResult.result);
 
     // Verify installation
     const verifyResult = await sandbox.process.executeCommand(
       `bash -c 'export PATH=$HOME/.local/bin:$PATH && claude --version'`
     );
-    console.log('Claude version check:', verifyResult.result);
+    console.log('Claude version check (exit code ' + verifyResult.exitCode + '):', verifyResult.result);
+
+    if (verifyResult.exitCode !== 0) {
+      throw new Error('Claude CLI not properly installed. Cannot proceed.');
+    }
+
+    console.log('✅ Claude Code CLI verified');
 
     // Configure MCP servers if Weave trace URL is present
     if (weaveTraceUrl && process.env.WANDB_API_KEY) {
