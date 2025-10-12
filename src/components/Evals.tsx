@@ -176,22 +176,15 @@ export default function Evals() {
                   </div>
                   <div className="flex items-center gap-3">
                     {result ? (
-                      <>
-                        {result.passed ? (
-                          <span className="px-3 py-1 text-xs font-semibold rounded-full bg-green-100 dark:bg-green-900/30 text-green-800 dark:text-green-200">
-                            PASS
-                          </span>
-                        ) : (
-                          <span className="px-3 py-1 text-xs font-semibold rounded-full bg-red-100 dark:bg-red-900/30 text-red-800 dark:text-red-200">
-                            FAIL
-                          </span>
-                        )}
-                        {result.runs && result.runs.length > 0 && (
-                          <span className="text-xs text-gray-500 dark:text-gray-400">
-                            {result.runs.filter((r: any) => r.passed).length}/{result.runs.length} runs
-                          </span>
-                        )}
-                      </>
+                      result.passed ? (
+                        <span className="px-3 py-1 text-xs font-semibold rounded-full bg-green-100 dark:bg-green-900/30 text-green-800 dark:text-green-200">
+                          PASS
+                        </span>
+                      ) : (
+                        <span className="px-3 py-1 text-xs font-semibold rounded-full bg-red-100 dark:bg-red-900/30 text-red-800 dark:text-red-200">
+                          FAIL
+                        </span>
+                      )
                     ) : (
                       <span className="px-3 py-1 text-xs font-semibold rounded-full bg-gray-100 dark:bg-gray-800 text-gray-600 dark:text-gray-400">
                         NO RUN
@@ -208,38 +201,59 @@ export default function Evals() {
               {isExpanded && (
                 <div className="border-t border-gray-300 dark:border-gray-700 p-4 bg-gray-50 dark:bg-gray-800 space-y-6">
                   {/* Pass Rate Summary */}
-                  {result && result.runs && result.runs.length > 0 && (
-                    <div className="bg-white dark:bg-gray-900 border border-gray-300 dark:border-gray-600 rounded-lg p-4">
-                      <div className="flex items-center gap-6">
-                        <div>
-                          <div className="text-xs text-gray-600 dark:text-gray-400 mb-1">
-                            Pass Rate
+                  <div className="bg-white dark:bg-gray-900 border border-gray-300 dark:border-gray-600 rounded-lg p-4">
+                    <div className="flex items-center gap-6">
+                      {result && result.runs && result.runs.length > 0 ? (
+                        <>
+                          <div>
+                            <div className="text-xs text-gray-600 dark:text-gray-400 mb-1">
+                              Pass Rate
+                            </div>
+                            <div className="text-lg font-bold">
+                              <span className={result.passed ? 'text-green-600 dark:text-green-400' : 'text-red-600 dark:text-red-400'}>
+                                {result.passRate.toFixed(1)}%
+                              </span>
+                            </div>
                           </div>
-                          <div className="text-lg font-bold">
-                            <span className={result.passed ? 'text-green-600 dark:text-green-400' : 'text-red-600 dark:text-red-400'}>
-                              {result.passRate.toFixed(1)}%
-                            </span>
+                          <div className="border-l border-gray-300 dark:border-gray-600 pl-6">
+                            <div className="text-xs text-gray-600 dark:text-gray-400 mb-1">
+                              Runs Passed
+                            </div>
+                            <div className="text-lg font-semibold text-gray-900 dark:text-gray-100">
+                              {result.runs.filter((r: any) => r.passed).length} / {result.runs.length}
+                            </div>
                           </div>
-                        </div>
-                        <div className="border-l border-gray-300 dark:border-gray-600 pl-6">
-                          <div className="text-xs text-gray-600 dark:text-gray-400 mb-1">
-                            Runs Passed
+                          <div className="border-l border-gray-300 dark:border-gray-600 pl-6">
+                            <div className="text-xs text-gray-600 dark:text-gray-400 mb-1">
+                              Threshold
+                            </div>
+                            <div className="text-lg font-semibold text-gray-900 dark:text-gray-100">
+                              {evalItem.passThreshold ?? 80}%
+                            </div>
                           </div>
-                          <div className="text-lg font-semibold text-gray-900 dark:text-gray-100">
-                            {result.runs.filter((r: any) => r.passed).length} / {result.runs.length}
+                        </>
+                      ) : (
+                        <>
+                          <div>
+                            <div className="text-xs text-gray-600 dark:text-gray-400 mb-1">
+                              Threshold
+                            </div>
+                            <div className="text-lg font-semibold text-gray-900 dark:text-gray-100">
+                              {evalItem.passThreshold ?? 80}%
+                            </div>
                           </div>
-                        </div>
-                        <div className="border-l border-gray-300 dark:border-gray-600 pl-6">
-                          <div className="text-xs text-gray-600 dark:text-gray-400 mb-1">
-                            Threshold
+                          <div className="border-l border-gray-300 dark:border-gray-600 pl-6">
+                            <div className="text-xs text-gray-600 dark:text-gray-400 mb-1">
+                              Num Runs
+                            </div>
+                            <div className="text-lg font-semibold text-gray-900 dark:text-gray-100">
+                              {evalItem.numRuns ?? 10}
+                            </div>
                           </div>
-                          <div className="text-lg font-semibold text-gray-900 dark:text-gray-100">
-                            {evalItem.passThreshold ?? 80}%
-                          </div>
-                        </div>
-                      </div>
+                        </>
+                      )}
                     </div>
-                  )}
+                  </div>
 
                   {/* First Row: Input & Expected Output */}
                   <div className="grid grid-cols-2 gap-6">
@@ -284,12 +298,12 @@ export default function Evals() {
                               Seed: <span className="font-mono font-semibold">{result.runs[selectedRunIndex[evalItem.name] ?? 0].seed}</span>
                             </span>
                             {result.runs[selectedRunIndex[evalItem.name] ?? 0].passed ? (
-                              <span className="px-2 py-0.5 text-xs font-semibold rounded-full bg-green-100 dark:bg-green-900/30 text-green-700 dark:text-green-300">
-                                ✓ Pass
+                              <span className="px-2 py-0.5 text-xs font-semibold rounded-full bg-green-100 dark:bg-green-900/30 text-green-800 dark:text-green-200">
+                                PASS
                               </span>
                             ) : (
-                              <span className="px-2 py-0.5 text-xs font-semibold rounded-full bg-red-100 dark:bg-red-900/30 text-red-700 dark:text-red-300">
-                                ✗ Fail
+                              <span className="px-2 py-0.5 text-xs font-semibold rounded-full bg-red-100 dark:bg-red-900/30 text-red-800 dark:text-red-200">
+                                FAIL
                               </span>
                             )}
                           </div>

@@ -1,0 +1,10 @@
+{
+  "name": "Learning Resources Recommendation",
+  "input": [
+    {
+      "role": "user",
+      "content": "I'm a complete beginner and want to learn web development. Where should I start?"
+    }
+  ],
+  "expectedOutput": "The response should provide a logical learning path starting with HTML/CSS basics, then JavaScript, and gradually moving to frameworks. It should mention types of resources (tutorials, interactive platforms, documentation) and be encouraging. The guidance should be beginner-friendly and not overwhelming."
+}

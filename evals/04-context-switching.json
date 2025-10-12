@@ -1,0 +1,18 @@
+{
+  "name": "Context Switching",
+  "input": [
+    {
+      "role": "user",
+      "content": "Tell me about machine learning."
+    },
+    {
+      "role": "assistant",
+      "content": "Machine learning is a subset of artificial intelligence that enables computers to learn from data without being explicitly programmed. It involves training algorithms on datasets to recognize patterns and make predictions."
+    },
+    {
+      "role": "user",
+      "content": "Actually, let's change topics. What's a good recipe for chocolate chip cookies?"
+    }
+  ],
+  "expectedOutput": "The response should smoothly handle the topic change without referencing machine learning. It should provide a clear, practical chocolate chip cookie recipe with ingredients and steps. The assistant should be flexible and accommodating to the new request."
+}

@@ -1,0 +1,10 @@
+{
+  "name": "Best Practices Advice",
+  "input": [
+    {
+      "role": "user",
+      "content": "What are some best practices for writing clean, maintainable code?"
+    }
+  ],
+  "expectedOutput": "The response should provide multiple concrete best practices for writing clean code, such as meaningful naming, DRY principle, proper commenting, testing, etc. The advice should be practical and applicable across programming languages where possible."
+}
