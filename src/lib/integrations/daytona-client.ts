@@ -106,12 +106,26 @@ export async function createSandboxAndExecute(params: SandboxExecutionParams) {
       const binaryData = await response.arrayBuffer();
       console.log(`Downloaded ${binaryData.byteLength} bytes`);
 
-      // Upload to sandbox
+      // Create the directory first
+      const mkdirResult = await sandbox.process.executeCommand('mkdir -p $HOME/.local/bin');
+      console.log('mkdir result:', mkdirResult.result, 'exit code:', mkdirResult.exitCode);
+
+      // Get the home directory for absolute path
+      const homeResult = await sandbox.process.executeCommand('echo $HOME');
+      const homeDir = homeResult.result?.trim() || '/home/daytona';
+      console.log('Home directory:', homeDir);
+
+      const targetPath = `${homeDir}/.local/bin/claude`;
+      console.log('Target path:', targetPath);
+
+      // Upload to sandbox using absolute path
       console.log('Uploading Claude CLI to sandbox...');
-      await sandbox.fs.uploadFile(Buffer.from(binaryData), '.local/bin/claude');
+      await sandbox.fs.uploadFile(Buffer.from(binaryData), targetPath);
+      console.log('Upload complete');
 
       // Make it executable
-      const chmodResult = await sandbox.process.executeCommand('chmod +x $HOME/.local/bin/claude');
+      const chmodResult = await sandbox.process.executeCommand(`chmod +x ${targetPath}`);
+      console.log('chmod result:', chmodResult.result, 'exit code:', chmodResult.exitCode);
       if (chmodResult.exitCode !== 0) {
         throw new Error(`Failed to make claude executable: ${chmodResult.result}`);
       }
