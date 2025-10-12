@@ -97,14 +97,21 @@ export async function createSandboxAndExecute(params: SandboxExecutionParams) {
     console.log('🤖 Installing Claude Code CLI in sandbox...');
 
     // Install Claude Code CLI using the official installer
+    // The installer adds claude to ~/.local/bin, so we need to ensure that's in PATH
     const installClaudeResult = await sandbox.process.executeCommand(
-      `curl -fsSL https://claude.ai/install.sh | bash`
+      `curl -fsSL https://claude.ai/install.sh | bash && echo "export PATH=\$HOME/.local/bin:\$PATH" >> ~/.bashrc`
     );
     if (installClaudeResult.exitCode !== 0) {
       console.error('Warning: Failed to install Claude Code CLI:', installClaudeResult.result);
     } else {
       console.log('✅ Claude Code CLI installed');
     }
+
+    // Verify installation
+    const verifyResult = await sandbox.process.executeCommand(
+      `bash -c 'export PATH=$HOME/.local/bin:$PATH && claude --version'`
+    );
+    console.log('Claude version check:', verifyResult.result);
 
     // Configure MCP servers if Weave trace URL is present
     if (weaveTraceUrl && process.env.WANDB_API_KEY) {
@@ -198,7 +205,8 @@ PROMPTEOF`;
     // - Use --permission-mode acceptEdits to auto-accept file changes
     // - Use --output-format json for structured output
     // - Use --allowedTools to permit Read, Write, Edit, Bash
-    const claudeCommand = `cd "${repoDir}" && cat "${promptFile}" | claude --print --permission-mode acceptEdits --output-format json --allowedTools "Read,Write,Edit,Bash"`;
+    // Note: We use bash -c and set PATH to ensure claude is found
+    const claudeCommand = `bash -c 'export PATH=$HOME/.local/bin:$PATH && cd "${repoDir}" && cat "${promptFile}" | claude --print --permission-mode acceptEdits --output-format json --allowedTools "Read,Write,Edit,Bash"'`;
 
     console.log('Executing Claude Code in headless mode...');
     const claudeResult = await sandbox.process.executeCommand(
