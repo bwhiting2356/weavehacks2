@@ -249,11 +249,11 @@ export default function Evals() {
                           <h4 className="text-sm font-semibold text-gray-700 dark:text-gray-300 mb-2">
                             Actual Output:
                           </h4>
-                          <div className="bg-white dark:bg-gray-900 border border-gray-300 dark:border-gray-600 rounded p-3">
-                            <p className="text-sm text-gray-800 dark:text-gray-200 whitespace-pre-wrap">
-                              {result.actualResponse}
-                            </p>
-                          </div>
+                          <MessageBubble
+                            role="assistant"
+                            content={result.actualResponse}
+                            useMarkdown={true}
+                          />
                         </div>
 
                         {/* Judge Reasoning */}
