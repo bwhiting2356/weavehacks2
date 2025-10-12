@@ -160,13 +160,7 @@ export async function createSandboxAndExecute(params: SandboxExecutionParams) {
       console.log('Search for claude:', findResult.result);
 
       // Post detailed debugging info to Linear
-      const debugInfo = `❌ **Claude CLI Installation Failed**
-
-**Install Exit Code:** ${installResult.exitCode}
-**Install Output:**
-\`\`\`
-${installResult.result || '(empty)'}
-\`\`\`
+      const debugInfo = `❌ **Claude CLI Verification Failed**
 
 **~/.local/bin Contents:**
 \`\`\`
