@@ -31,7 +31,7 @@ async function judgeResponse(
   seed?: number
 ): Promise<{ passed: boolean; reasoning: string; judgeCacheStatus: 'HIT' | 'MISS' | 'DISABLED' }> {
   const judgeModel = genAI.getGenerativeModel(
-    { model: 'gemini-2.5-flash' },
+    { model: 'gemini-2.5-pro' },
     getRequestOptions(seed) // Use Helicone proxy for judge with seed
   );
 

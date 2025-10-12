@@ -3,6 +3,8 @@
 import { useState, useEffect } from 'react';
 import { EvalWithFilename, EvalResult } from '@/lib/types/evals';
 import MessageBubble from './MessageBubble';
+import ReactMarkdown from 'react-markdown';
+import remarkGfm from 'remark-gfm';
 
 interface CIResults {
   hasResults: boolean;
@@ -279,9 +281,11 @@ export default function Evals() {
                         Expected Output:
                       </h4>
                       <div className="bg-white dark:bg-gray-900 border border-gray-300 dark:border-gray-600 rounded p-3">
-                        <p className="text-sm text-gray-800 dark:text-gray-200 whitespace-pre-wrap">
-                          {evalItem.expectedOutput}
-                        </p>
+                        <div className="prose prose-sm dark:prose-invert max-w-none">
+                          <ReactMarkdown remarkPlugins={[remarkGfm]}>
+                            {evalItem.expectedOutput}
+                          </ReactMarkdown>
+                        </div>
                       </div>
                     </div>
                   </div>
@@ -384,9 +388,11 @@ export default function Evals() {
                                     )}
                                   </div>
                                   <div className="bg-white dark:bg-gray-900 border border-gray-300 dark:border-gray-600 rounded p-3">
-                                    <p className="text-sm text-gray-800 dark:text-gray-200 whitespace-pre-wrap">
-                                      {currentRun.judgeReasoning}
-                                    </p>
+                                    <div className="prose prose-sm dark:prose-invert max-w-none">
+                                      <ReactMarkdown remarkPlugins={[remarkGfm]}>
+                                        {currentRun.judgeReasoning}
+                                      </ReactMarkdown>
+                                    </div>
                                   </div>
                                 </div>
                               </div>
