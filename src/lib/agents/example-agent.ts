@@ -37,15 +37,6 @@ if (process.env.HELICONE_API_KEY && typeof globalThis !== 'undefined') {
   (globalThis as any).fetch = cacheTrackingFetch;
 }
 
-// Debug logging
-if (requestOptions) {
-  console.log('✅ Helicone proxy enabled');
-  console.log('  - Base URL:', requestOptions.baseUrl);
-  console.log('  - Cache enabled:', process.env.ENABLE_LLM_CACHE === 'true');
-} else {
-  console.log('⚠️  Helicone proxy NOT enabled (no API key found)');
-}
-
 export const genAI = new GoogleGenerativeAI(
   process.env.GOOGLE_GENERATIVE_AI_API_KEY || ''
 );
