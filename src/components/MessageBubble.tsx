@@ -74,7 +74,7 @@ export default function MessageBubble({ role, content, traceUrl, hideTraceLoadin
 
       {/* Render tool call UI if present */}
       {toolCall && toolCall.name === 'getOrderInfo' && (
-        <div className="mb-3">
+        <div className="mb-3 max-w-[80%] w-full">
           <OrderCard data={toolCall.data} />
         </div>
       )}
@@ -94,6 +94,17 @@ export default function MessageBubble({ role, content, traceUrl, hideTraceLoadin
             <ReactMarkdown remarkPlugins={[remarkGfm]}>
               {content}
             </ReactMarkdown>
+          </div>
+        </div>
+      )}
+
+      {/* Show loading indicator if tool call exists but no content yet */}
+      {toolCall && !content && role === 'assistant' && (
+        <div className="max-w-[80%] rounded-lg px-4 py-2 bg-gray-200 dark:bg-gray-700">
+          <div className="flex space-x-2">
+            <div className="w-2 h-2 bg-gray-500 rounded-full animate-bounce" />
+            <div className="w-2 h-2 bg-gray-500 rounded-full animate-bounce delay-100" style={{ animationDelay: '0.1s' }} />
+            <div className="w-2 h-2 bg-gray-500 rounded-full animate-bounce delay-200" style={{ animationDelay: '0.2s' }} />
           </div>
         </div>
       )}

@@ -20,6 +20,10 @@ export interface EvalTrialResult {
   error?: string;
   agentCacheStatus?: 'HIT' | 'MISS' | 'DISABLED';
   judgeCacheStatus?: 'HIT' | 'MISS' | 'DISABLED';
+  toolCalls?: Array<{
+    name: string;
+    data: any;
+  }>;
 }
 
 export interface EvalResult {
