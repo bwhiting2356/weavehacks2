@@ -247,8 +247,25 @@ PROMPTEOF`
     }
 
     const agentOutput = claudeResult.result || '';
+    console.log('Claude output length:', agentOutput.length);
 
-    // Check if commits were made
+    // Check if commits were made by comparing with main
+    const commitCheckResult = await sandbox.process.executeCommand(
+      `git -C "${repoDir}" rev-list --count main..HEAD`
+    );
+    const commitCount = parseInt(commitCheckResult.result?.trim() || '0');
+    console.log('Number of commits on branch:', commitCount);
+
+    if (commitCount === 0) {
+      // No commits were made
+      await addCommentToIssue(
+        issue.id,
+        `⚠️ **No changes made**\n\nClaude Code completed but did not create any commits.\n\n**Claude Output (first 1000 chars):**\n\`\`\`\n${agentOutput.substring(0, 1000)}\n\`\`\``
+      );
+      throw new Error('No commits were created by Claude Code');
+    }
+
+    // Get latest commit info
     const gitLogResult = await sandbox.process.executeCommand(
       `git -C "${repoDir}" log --oneline -1`
     );
