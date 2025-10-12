@@ -189,11 +189,23 @@ ${weaveTraceUrl ? `- Weave Trace: ${weaveTraceUrl}\n` : ''}
 
 **Your Task:**
 1. Analyze the ticket requirements
-2. Implement the necessary code changes to address the ticket
-3. Run any necessary builds or tests to verify your changes work
-4. Create a git commit with a meaningful commit message following the format: "${issue.identifier}: <short description>"
+2. **CRITICAL - Write an eval FIRST (Test-Driven Development):**
+   - Before implementing any code changes, create a new eval file in the \`evals/\` directory
+   - Follow the existing eval format (see \`evals/schema.json\` and other eval files for examples)
+   - The eval should test the specific behavior described in the ticket
+   - Name it descriptively (e.g., \`greeting-howdy.json\` for a greeting change, \`concise-responses.json\` for response length changes)
+   - Use the standard format: name, input (array of messages), expectedOutput (clear description of desired behavior), numTrials (default 10), passThreshold (default 80)
+   - The eval defines what "success" looks like - write it before coding
+3. Implement the necessary code changes to make the eval pass
+4. Run \`npm run evals\` to verify:
+   - Your new eval passes (validates the improvement works)
+   - All existing evals still pass (no regressions)
+   - If any evals fail, fix the issues before committing
+5. Run any other necessary builds or tests
+6. Create a git commit with a meaningful commit message following the format: "${issue.identifier}: <short description>"
+   - Include BOTH the code changes AND the new eval file in the commit
    - The commit message should explain WHY the changes were made, not just WHAT changed
-5. After completing the work, output a PR description in this EXACT format:
+7. After completing the work, output a PR description in this EXACT format:
 
 ---PR_DESCRIPTION_START---
 ## Summary
@@ -205,7 +217,9 @@ ${weaveTraceUrl ? `- Weave Trace: ${weaveTraceUrl}\n` : ''}
 - [etc.]
 
 ## Testing
-[What testing you did, if any]
+- Created new eval: [name of eval file]
+- Ran \`npm run evals\` - [X/Y evals passed]
+- [Any other testing you did]
 ---PR_DESCRIPTION_END---
 
 **Environment:**
