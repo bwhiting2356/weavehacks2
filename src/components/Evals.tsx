@@ -92,15 +92,22 @@ export default function Evals() {
             Evaluations
           </h1>
           <p className="text-sm text-gray-600 dark:text-gray-400 mt-1">
-            {evals.length} eval{evals.length !== 1 ? 's' : ''} found
+            {evals.length} example{evals.length !== 1 ? 's' : ''}
           </p>
         </div>
-        <button
-          onClick={() => loadData(branch)}
-          className="px-4 py-2 bg-blue-500 text-white rounded-lg hover:bg-blue-600 transition-colors text-sm"
-        >
-          Refresh
-        </button>
+        <div className="flex items-center gap-4">
+          {!ciResults?.hasResults && (
+            <p className="text-sm text-yellow-800 dark:text-yellow-200">
+              {ciResults?.message || 'No CI results found for this branch'}
+            </p>
+          )}
+          <button
+            onClick={() => loadData(branch)}
+            className="px-4 py-2 bg-blue-500 text-white rounded-lg hover:bg-blue-600 transition-colors text-sm"
+          >
+            Refresh
+          </button>
+        </div>
       </div>
 
       {/* CI Results Status */}
@@ -139,14 +146,6 @@ export default function Evals() {
               </a>
             )}
           </div>
-        </div>
-      )}
-
-      {!ciResults?.hasResults && (
-        <div className="bg-yellow-50 dark:bg-yellow-900/20 border border-yellow-200 dark:border-yellow-800 rounded-lg p-4">
-          <p className="text-yellow-800 dark:text-yellow-200">
-            {ciResults?.message || 'No CI results found for this branch'}
-          </p>
         </div>
       )}
 
@@ -246,9 +245,21 @@ export default function Evals() {
                       <div className="grid grid-cols-2 gap-6">
                         {/* Actual Output */}
                         <div>
-                          <h4 className="text-sm font-semibold text-gray-700 dark:text-gray-300 mb-2">
-                            Actual Output:
-                          </h4>
+                          <div className="flex items-center gap-2 mb-2">
+                            <h4 className="text-sm font-semibold text-gray-700 dark:text-gray-300">
+                              Actual Output:
+                            </h4>
+                            {result.agentCacheStatus === 'HIT' && (
+                              <span className="px-2 py-0.5 text-xs font-medium rounded-full bg-green-100 dark:bg-green-900/30 text-green-700 dark:text-green-300">
+                                💾 Cached
+                              </span>
+                            )}
+                            {result.agentCacheStatus === 'MISS' && (
+                              <span className="px-2 py-0.5 text-xs font-medium rounded-full bg-blue-100 dark:bg-blue-900/30 text-blue-700 dark:text-blue-300">
+                                🔄 Fresh
+                              </span>
+                            )}
+                          </div>
                           <MessageBubble
                             role="assistant"
                             content={result.actualResponse}
@@ -258,9 +269,21 @@ export default function Evals() {
 
                         {/* Judge Reasoning */}
                         <div>
-                          <h4 className="text-sm font-semibold text-gray-700 dark:text-gray-300 mb-2">
-                            Judge Reasoning:
-                          </h4>
+                          <div className="flex items-center gap-2 mb-2">
+                            <h4 className="text-sm font-semibold text-gray-700 dark:text-gray-300">
+                              Judge Reasoning:
+                            </h4>
+                            {result.judgeCacheStatus === 'HIT' && (
+                              <span className="px-2 py-0.5 text-xs font-medium rounded-full bg-green-100 dark:bg-green-900/30 text-green-700 dark:text-green-300">
+                                💾 Cached
+                              </span>
+                            )}
+                            {result.judgeCacheStatus === 'MISS' && (
+                              <span className="px-2 py-0.5 text-xs font-medium rounded-full bg-blue-100 dark:bg-blue-900/30 text-blue-700 dark:text-blue-300">
+                                🔄 Fresh
+                              </span>
+                            )}
+                          </div>
                           <div className="bg-white dark:bg-gray-900 border border-gray-300 dark:border-gray-600 rounded p-3">
                             <p className="text-sm text-gray-800 dark:text-gray-200 whitespace-pre-wrap">
                               {result.judgeReasoning}

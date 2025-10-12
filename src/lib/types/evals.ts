@@ -17,4 +17,6 @@ export interface EvalResult {
   expectedOutput: string;
   judgeReasoning: string;
   error?: string;
+  agentCacheStatus?: 'HIT' | 'MISS' | 'DISABLED';
+  judgeCacheStatus?: 'HIT' | 'MISS' | 'DISABLED';
 }

@@ -2,6 +2,7 @@ import { readdir, readFile, writeFile } from 'fs/promises';
 import { join, resolve } from 'path';
 import { config } from 'dotenv';
 import { Eval, EvalResult } from '../src/lib/types/evals';
+import { getLastCacheStatus, resetCacheStatus } from '../src/lib/utils/cache-tracking-fetch';
 
 // Load environment variables from .env file
 config({ path: resolve(__dirname, '../.env') });
@@ -23,11 +24,15 @@ async function loadEvals(): Promise<Eval[]> {
 
 async function judgeResponse(
   genAI: any,
+  requestOptions: any,
   userMessage: string,
   actualResponse: string,
   expectedOutput: string
-): Promise<{ passed: boolean; reasoning: string }> {
-  const judgeModel = genAI.getGenerativeModel({ model: 'gemini-2.5-flash' });
+): Promise<{ passed: boolean; reasoning: string; judgeCacheStatus: 'HIT' | 'MISS' | 'DISABLED' }> {
+  const judgeModel = genAI.getGenerativeModel(
+    { model: 'gemini-2.5-flash' },
+    requestOptions // Use Helicone proxy for judge too!
+  );
 
   const prompt = `You are an expert evaluator judging the quality of an AI assistant's response.
 
@@ -45,7 +50,17 @@ Respond in the following JSON format:
   "reasoning": "Brief explanation of why the response did or did not meet the expected output"
 }`;
 
-  const result = await judgeModel.generateContent(prompt);
+  // Use temperature=0 for deterministic judge responses when caching is enabled
+  const generationConfig = process.env.ENABLE_LLM_CACHE === 'true'
+    ? { temperature: 0 }
+    : undefined;
+
+  resetCacheStatus(); // Reset before making the call
+  const result = await judgeModel.generateContent(
+    prompt,
+    ...(generationConfig ? [{ generationConfig }] : [])
+  );
+  const judgeCacheStatus = getLastCacheStatus(); // Capture cache status
   const responseText = result.response.text();
 
   // Extract JSON from the response
@@ -58,6 +73,7 @@ Respond in the following JSON format:
   return {
     passed: judgment.passed,
     reasoning: judgment.reasoning,
+    judgeCacheStatus,
   };
 }
 
@@ -78,14 +94,22 @@ async function runEval(exampleAgent: any, genAI: any, evalData: Eval): Promise<E
     }
 
     // Pass the full message history to the agent
+    resetCacheStatus(); // Reset before agent call
     let actualResponse = '';
     for await (const chunk of exampleAgent.generateStream(evalData.input)) {
-      actualResponse += chunk;
+      // Filter out trace URLs (they're objects, not strings)
+      if (typeof chunk === 'string') {
+        actualResponse += chunk;
+      }
     }
+    const agentCacheStatus = getLastCacheStatus(); // Capture agent cache status
 
     // Use LLM as judge to evaluate the response
+    // Import requestOptions from agent module
+    const { requestOptions } = await import('../src/lib/agents/example-agent');
     const judgment = await judgeResponse(
       genAI,
+      requestOptions,
       lastUserMessage.content,
       actualResponse.trim(),
       evalData.expectedOutput
@@ -97,6 +121,8 @@ async function runEval(exampleAgent: any, genAI: any, evalData: Eval): Promise<E
       actualResponse: actualResponse.trim(),
       expectedOutput: evalData.expectedOutput,
       judgeReasoning: judgment.reasoning,
+      agentCacheStatus,
+      judgeCacheStatus: judgment.judgeCacheStatus,
     };
   } catch (error) {
     return {
@@ -127,6 +153,12 @@ async function main() {
     const result = await runEval(exampleAgent, genAI, evalData);
     results.push(result);
     console.log(result.passed ? '✅ PASSED' : '❌ FAILED');
+
+    // Show cache status
+    const agentCache = result.agentCacheStatus === 'HIT' ? '💾' : result.agentCacheStatus === 'MISS' ? '🔄' : '⚪';
+    const judgeCache = result.judgeCacheStatus === 'HIT' ? '💾' : result.judgeCacheStatus === 'MISS' ? '🔄' : '⚪';
+    console.log(`  Cache: Agent ${agentCache} ${result.agentCacheStatus || 'N/A'} | Judge ${judgeCache} ${result.judgeCacheStatus || 'N/A'}`);
+
     if (!result.passed) {
       if (result.error) {
         console.log(`  Error: ${result.error}`);

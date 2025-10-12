@@ -1,9 +1,48 @@
 import { GoogleGenerativeAI } from '@google/generative-ai';
 import * as weave from 'weave';
 import type { MessageHistory } from '../types/messages';
+import { cacheTrackingFetch } from '../utils/cache-tracking-fetch';
 
-export const genAI = new GoogleGenerativeAI(process.env.GOOGLE_GENERATIVE_AI_API_KEY || '');
-const model = genAI.getGenerativeModel({ model: 'gemini-2.5-flash' });
+// Configure Helicone proxy if enabled
+const requestOptions = process.env.HELICONE_API_KEY ? {
+  baseUrl: 'https://gateway.helicone.ai',
+  customHeaders: {
+    'Helicone-Auth': `Bearer ${process.env.HELICONE_API_KEY}`,
+    'Helicone-Target-URL': 'https://generativelanguage.googleapis.com',
+    // Enable caching for evals (can be disabled for chat)
+    ...(process.env.ENABLE_LLM_CACHE === 'true' && {
+      'Helicone-Cache-Enabled': 'true',
+    }),
+  },
+  // Use custom fetch to track cache status
+  apiClient: 'cache-tracking-wrapper/1.0.0',
+} : undefined;
+
+// Override global fetch if Helicone is enabled for cache tracking
+if (process.env.HELICONE_API_KEY && typeof globalThis !== 'undefined') {
+  (globalThis as any).fetch = cacheTrackingFetch;
+}
+
+// Debug logging
+if (requestOptions) {
+  console.log('✅ Helicone proxy enabled');
+  console.log('  - Base URL:', requestOptions.baseUrl);
+  console.log('  - Cache enabled:', process.env.ENABLE_LLM_CACHE === 'true');
+} else {
+  console.log('⚠️  Helicone proxy NOT enabled (no API key found)');
+}
+
+export const genAI = new GoogleGenerativeAI(
+  process.env.GOOGLE_GENERATIVE_AI_API_KEY || ''
+);
+
+// Export requestOptions so other files can use Helicone proxy too
+export { requestOptions };
+
+const model = genAI.getGenerativeModel(
+  { model: 'gemini-2.5-flash' },
+  requestOptions // RequestOptions go here, not in the constructor!
+);
 
 
 const initiateStream = weave.op(async function initiateStream(messages: MessageHistory, systemInstruction: string, conversationId?: string) {
@@ -13,9 +52,15 @@ const initiateStream = weave.op(async function initiateStream(messages: MessageH
     parts: [{ text: msg.content }],
   }));
 
+  // Use temperature=0 for deterministic responses when caching is enabled
+  const generationConfig = process.env.ENABLE_LLM_CACHE === 'true'
+    ? { temperature: 0 }
+    : undefined;
+
   const result = await model.generateContentStream({
     contents,
-    systemInstruction: { role: 'system', parts: [{ text: systemInstruction }] }
+    systemInstruction: { role: 'system', parts: [{ text: systemInstruction }] },
+    ...(generationConfig && { generationConfig }),
   });
 
   // Return both the result and conversation ID for tracking
