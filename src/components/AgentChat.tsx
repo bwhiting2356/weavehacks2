@@ -153,7 +153,6 @@ export default function AgentChat() {
               <MessageBubble
                 role={message.role}
                 content={message.content}
-                useMarkdown={message.role === 'assistant'}
               />
             ) : (
               <div className="flex flex-col items-start">

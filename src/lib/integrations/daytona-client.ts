@@ -2,16 +2,7 @@ import { LinearIssueData } from './linear-client';
 import { addCommentToIssue } from './linear-client';
 import { Daytona } from '@daytonaio/sdk';
 
-if (!process.env.DAYTONA_API_KEY) {
-  throw new Error('DAYTONA_API_KEY is required');
-}
-
-if (!process.env.ANTHROPIC_API_KEY) {
-  throw new Error('ANTHROPIC_API_KEY is required for Claude Code');
-}
-
-// Initialize Daytona client with trimmed API key
-const daytona = new Daytona({ apiKey: process.env.DAYTONA_API_KEY.trim() });
+const daytona = new Daytona({ apiKey: process.env.DAYTONA_API_KEY });
 
 interface SandboxExecutionParams {
   issue: LinearIssueData;
@@ -24,21 +15,20 @@ interface SandboxExecutionParams {
 export async function createSandboxAndExecute(params: SandboxExecutionParams) {
   const { issue, weaveTraceUrl } = params;
 
-  console.log('🚀 Starting execution for:', issue.identifier);
-
   let sandbox: any = null;
 
   try {
-    if (!process.env.GITHUB_TOKEN) {
-      throw new Error('GITHUB_TOKEN is required for git operations');
+
+    const githubToken = process.env.GITHUB_TOKEN;
+    const repoUrl = process.env.GIT_REPO_URL;
+
+    if (!githubToken) {
+      throw new Error('GITHUB_TOKEN environment variable is not set');
     }
 
-    if (!process.env.GIT_REPO_URL) {
-      throw new Error('GIT_REPO_URL is required');
+    if (!repoUrl) {
+      throw new Error('GIT_REPO_URL environment variable is not set');
     }
-
-    const githubToken = process.env.GITHUB_TOKEN.trim();
-    const repoUrl = process.env.GIT_REPO_URL.trim();
 
     // Create sandbox with GitHub token for git operations, Claude API key, and Wandb API key
     sandbox = await daytona.create({
@@ -46,9 +36,9 @@ export async function createSandboxAndExecute(params: SandboxExecutionParams) {
       envVars: {
         GH_TOKEN: githubToken,
         GITHUB_TOKEN: githubToken,
-        ANTHROPIC_API_KEY: process.env.ANTHROPIC_API_KEY!.trim(),
-        WANDB_API_KEY: process.env.WANDB_API_KEY!.trim(),
-        WANDB_ENTITY: process.env.WANDB_ENTITY!.trim(),
+        ANTHROPIC_API_KEY: process.env.ANTHROPIC_API_KEY || '',
+        WANDB_API_KEY: process.env.WANDB_API_KEY || '',
+        WANDB_ENTITY: process.env.WANDB_ENTITY || '',
       },
     });
 

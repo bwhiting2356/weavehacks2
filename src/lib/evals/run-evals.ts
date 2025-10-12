@@ -1,11 +1,11 @@
 import { readdir, readFile, writeFile } from 'fs/promises';
 import { join, resolve } from 'path';
 import { config } from 'dotenv';
-import { Eval, EvalResult, EvalRunResult } from '../src/lib/types/evals';
-import { getLastCacheStatus, resetCacheStatus } from '../src/lib/utils/cache-tracking-fetch';
+import { Eval, EvalResult, EvalTrialResult } from '../types/evals';
+import { getLastCacheStatus, resetCacheStatus } from '../utils/cache-tracking-fetch';
 
 // Load environment variables from .env file
-config({ path: resolve(__dirname, '../.env') });
+config({ path: resolve(__dirname, '../../../.env') });
 
 async function loadEvals(): Promise<Eval[]> {
   const evalsDir = join(process.cwd(), 'evals');
@@ -78,13 +78,13 @@ Respond in the following JSON format:
   };
 }
 
-async function runSingleEval(
+async function runSingleTrial(
   exampleAgent: any,
   genAI: any,
   getRequestOptions: any,
   evalData: Eval,
   seed: number
-): Promise<EvalRunResult> {
+): Promise<EvalTrialResult> {
   try {
     // Validate that we have input
     if (!evalData.input || evalData.input.length === 0) {
@@ -141,26 +141,26 @@ async function runSingleEval(
 }
 
 async function runEval(exampleAgent: any, genAI: any, getRequestOptions: any, evalData: Eval): Promise<EvalResult> {
-  const numRuns = evalData.numRuns ?? 10;
+  const numTrials = evalData.numTrials ?? 10;
   const passThreshold = evalData.passThreshold ?? 80;
 
-  // Run multiple times with different seeds in parallel
-  const runPromises = Array.from({ length: numRuns }, (_, i) =>
-    runSingleEval(exampleAgent, genAI, getRequestOptions, evalData, i)
+  // Run multiple trials with different seeds in parallel
+  const trialPromises = Array.from({ length: numTrials }, (_, i) =>
+    runSingleTrial(exampleAgent, genAI, getRequestOptions, evalData, i)
   );
 
-  const runs = await Promise.all(runPromises);
+  const trials = await Promise.all(trialPromises);
 
   // Calculate pass rate
-  const passedRuns = runs.filter(r => r.passed).length;
-  const passRate = (passedRuns / numRuns) * 100;
+  const passedTrials = trials.filter(r => r.passed).length;
+  const passRate = (passedTrials / numTrials) * 100;
   const overallPassed = passRate >= passThreshold;
 
   return {
     name: evalData.name,
     passed: overallPassed,
     expectedOutput: evalData.expectedOutput,
-    runs,
+    trials,
     passRate,
   };
 }
@@ -169,7 +169,7 @@ async function main() {
   console.log('🧪 Running evals...\n');
 
   // Import agent after env is loaded
-  const { exampleAgent, genAI, getRequestOptions } = await import('../src/lib/agents/example-agent');
+  const { exampleAgent, genAI, getRequestOptions } = await import('../agents/example-agent');
 
   // Load all eval files
   const evals = await loadEvals();
@@ -178,23 +178,23 @@ async function main() {
   // Run each eval
   const results: EvalResult[] = [];
   for (const evalData of evals) {
-    const numRuns = evalData.numRuns ?? 10;
+    const numTrials = evalData.numTrials ?? 10;
     const passThreshold = evalData.passThreshold ?? 80;
-    console.log(`Running: ${evalData.name} (${numRuns} runs, ${passThreshold}% pass threshold)...`);
+    console.log(`Running: ${evalData.name} (${numTrials} trials, ${passThreshold}% pass threshold)...`);
 
     const result = await runEval(exampleAgent, genAI, getRequestOptions, evalData);
     results.push(result);
 
     console.log(result.passed ? '✅ PASSED' : '❌ FAILED');
-    console.log(`  Pass rate: ${result.passRate.toFixed(1)}% (${result.runs.filter(r => r.passed).length}/${result.runs.length})`);
+    console.log(`  Pass rate: ${result.passRate.toFixed(1)}% (${result.trials.filter(r => r.passed).length}/${result.trials.length})`);
 
-    // Show details for failed runs if overall failed
+    // Show details for failed trials if overall failed
     if (!result.passed) {
-      const failedRuns = result.runs.filter(r => !r.passed);
-      console.log(`  Failed runs (seeds): ${failedRuns.map(r => r.seed).join(', ')}`);
+      const failedTrials = result.trials.filter(r => !r.passed);
+      console.log(`  Failed trials (seeds): ${failedTrials.map(r => r.seed).join(', ')}`);
 
-      // Show first failed run details
-      const firstFail = failedRuns[0];
+      // Show first failed trial details
+      const firstFail = failedTrials[0];
       if (firstFail) {
         if (firstFail.error) {
           console.log(`  Sample error (seed ${firstFail.seed}): ${firstFail.error}`);
@@ -204,8 +204,8 @@ async function main() {
         }
       }
     } else {
-      // Show first successful run
-      const firstPass = result.runs.find(r => r.passed);
+      // Show first successful trial
+      const firstPass = result.trials.find(r => r.passed);
       if (firstPass) {
         console.log(`  Sample response (seed ${firstPass.seed}): "${firstPass.actualResponse}"`);
       }

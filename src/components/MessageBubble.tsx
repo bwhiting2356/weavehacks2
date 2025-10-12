@@ -4,10 +4,9 @@ import remarkGfm from 'remark-gfm';
 interface MessageBubbleProps {
   role: 'user' | 'assistant';
   content: string;
-  useMarkdown?: boolean;
 }
 
-export default function MessageBubble({ role, content, useMarkdown = false }: MessageBubbleProps) {
+export default function MessageBubble({ role, content }: MessageBubbleProps) {
   return (
     <div
       className={`flex flex-col ${
@@ -24,15 +23,11 @@ export default function MessageBubble({ role, content, useMarkdown = false }: Me
             : 'bg-gray-200 dark:bg-gray-700 text-gray-900 dark:text-gray-100'
         }`}
       >
-        {useMarkdown ? (
-          <div className="prose prose-sm dark:prose-invert max-w-none">
-            <ReactMarkdown remarkPlugins={[remarkGfm]}>
-              {content}
-            </ReactMarkdown>
-          </div>
-        ) : (
-          <p className="text-sm whitespace-pre-wrap">{content}</p>
-        )}
+        <div className="prose prose-sm dark:prose-invert max-w-none">
+          <ReactMarkdown remarkPlugins={[remarkGfm]}>
+            {content}
+          </ReactMarkdown>
+        </div>
       </div>
     </div>
   );

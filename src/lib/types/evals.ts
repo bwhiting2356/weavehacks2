@@ -4,7 +4,7 @@ export interface Eval {
   name: string;
   input: Message[];
   expectedOutput: string;
-  numRuns?: number;
+  numTrials?: number;
   passThreshold?: number;
 }
 
@@ -12,7 +12,7 @@ export interface EvalWithFilename extends Eval {
   filename: string;
 }
 
-export interface EvalRunResult {
+export interface EvalTrialResult {
   seed: number;
   passed: boolean;
   actualResponse: string;
@@ -26,6 +26,6 @@ export interface EvalResult {
   name: string;
   passed: boolean;
   expectedOutput: string;
-  runs: EvalRunResult[];
+  trials: EvalTrialResult[];
   passRate: number;
 }
