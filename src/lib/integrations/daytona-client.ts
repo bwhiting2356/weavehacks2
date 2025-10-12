@@ -155,7 +155,21 @@ ${weaveTraceUrl ? `2. IMPORTANT: Use the Weave MCP tools to fetch trace data fro
 3. Implement the necessary code changes to address the ticket
 4. Run any necessary builds or tests to verify your changes work
 5. Create a git commit with a meaningful commit message following the format: "${issue.identifier}: <short description>"
-6. The commit message should explain WHY the changes were made, not just WHAT changed
+   - The commit message should explain WHY the changes were made, not just WHAT changed
+6. After completing the work, output a PR description in this EXACT format:
+
+---PR_DESCRIPTION_START---
+## Summary
+[Brief summary of what you implemented and why]
+
+## Changes Made
+- [Key change 1]
+- [Key change 2]
+- [etc.]
+
+## Testing
+[What testing you did, if any]
+---PR_DESCRIPTION_END---
 
 **Environment:**
 - Working directory: ${repoDir}
@@ -164,7 +178,7 @@ ${weaveTraceUrl ? `2. IMPORTANT: Use the Weave MCP tools to fetch trace data fro
 - Authenticated git remote is already set up
 ${weaveTraceUrl ? '- Weave MCP server is configured and ready to use' : ''}
 
-Please implement the changes now.`;
+Please implement the changes now, then output the PR description in the exact format specified above.`;
 
     // Escape the prompt for shell (using heredoc to avoid escaping issues)
     const promptFile = `${repoDir}/.claude-prompt.txt`;
@@ -227,23 +241,37 @@ PROMPTEOF`;
 
     console.log('✅ Changes pushed to branch');
 
-    // Get commit message for PR
-    const commitMsgResult = await sandbox.process.executeCommand(
-      `git -C "${repoDir}" log -1 --pretty=%B`
+    // Extract PR description from Claude's output
+    let prDescription = '';
+    if (claudeOutput.result) {
+      const prMatch = claudeOutput.result.match(/---PR_DESCRIPTION_START---([\s\S]*?)---PR_DESCRIPTION_END---/);
+      if (prMatch) {
+        prDescription = prMatch[1].trim();
+      }
+    }
+
+    // Fallback to commit message if no PR description found
+    if (!prDescription) {
+      const commitMsgResult = await sandbox.process.executeCommand(
+        `git -C "${repoDir}" log -1 --pretty=%B`
+      );
+      prDescription = `## Implementation\n\n${commitMsgResult.result || 'Changes implemented'}`;
+    }
+
+    // Get the commit title for PR title (use first line of latest commit)
+    const commitTitleResult = await sandbox.process.executeCommand(
+      `git -C "${repoDir}" log -1 --pretty=%s`
     );
+    const commitTitle = commitTitleResult.result?.trim() || issue.title;
 
-    // Use Claude's result as the summary, or fall back to commit message
-    const implementationSummary = claudeOutput.result || commitMsgResult.result || 'Implementation completed';
-
-    // Create PR with Claude's summary
-    const prTitle = `${issue.identifier}: ${issue.title}`;
+    // Create PR with Claude's generated title and description
+    const prTitle = commitTitle.startsWith(issue.identifier) ? commitTitle : `${issue.identifier}: ${commitTitle}`;
     const prBody = `Resolves ${issue.url}
 
-## Implementation
-${implementationSummary}
+${prDescription}
 
-${weaveTraceUrl ? `## Context\nWeave Trace: ${weaveTraceUrl}\n\n` : ''}
-🤖 Generated with Claude Code`;
+${weaveTraceUrl ? `---\n\n**Context:** [Weave Trace](${weaveTraceUrl})\n\n` : ''}
+🤖 Generated with [Claude Code](https://claude.com/claude-code)`;
 
 
     const repoMatch = repoUrl.match(/github\.com\/([^\/]+)\/([^\/\.]+)/);
