@@ -96,12 +96,14 @@ export async function createSandboxAndExecute(params: SandboxExecutionParams) {
 
     console.log('🤖 Installing Claude Code CLI in sandbox...');
 
-    // Install Claude Code CLI via npm
+    // Install Claude Code CLI using the official installer
     const installClaudeResult = await sandbox.process.executeCommand(
-      `npm install -g @anthropic-ai/claude-agent-sdk`
+      `curl -fsSL https://claude.ai/install.sh | bash`
     );
     if (installClaudeResult.exitCode !== 0) {
       console.error('Warning: Failed to install Claude Code CLI:', installClaudeResult.result);
+    } else {
+      console.log('✅ Claude Code CLI installed');
     }
 
     // Configure MCP servers if Weave trace URL is present
@@ -173,7 +175,7 @@ Please implement the changes now.`;
     await sandbox.process.executeCommand(`git -C "${repoDir}" remote set-url origin ${authenticatedUrl}`);
 
     // Run Claude Code CLI in the sandbox
-    const claudeCommand = `cd "${repoDir}" && npx --yes @anthropic-ai/claude-agent-sdk "${escapedPrompt}"`;
+    const claudeCommand = `cd "${repoDir}" && claude "${escapedPrompt}"`;
 
     console.log('Executing Claude Code...');
     const claudeResult = await sandbox.process.executeCommand(claudeCommand);
