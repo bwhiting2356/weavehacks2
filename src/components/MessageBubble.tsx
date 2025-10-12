@@ -2,6 +2,7 @@ import ReactMarkdown from 'react-markdown';
 import remarkGfm from 'remark-gfm';
 import { capitalize } from '@/lib/utils/string';
 import { getToolRenderer } from '@/lib/config/tool-renderers';
+import { toast } from 'sonner';
 
 
 interface MessageBubbleProps {
@@ -19,8 +20,10 @@ export default function MessageBubble({ role, content, traceUrl, hideTraceLoadin
   const copyToClipboard = async (text: string) => {
     try {
       await navigator.clipboard.writeText(text);
+      toast.success('Trace URL copied to clipboard');
     } catch (err) {
       console.error('Failed to copy:', err);
+      toast.error('Failed to copy trace URL');
     }
   };
   return (
