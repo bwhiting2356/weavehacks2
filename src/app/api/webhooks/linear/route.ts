@@ -65,19 +65,9 @@ export async function POST(request: NextRequest) {
       issueId: payload.data.id,
     });
 
-    // Only process Issue update events
-    if (payload.type !== 'Issue' || payload.action !== 'update') {
+    // Only process Issue create events
+    if (payload.type !== 'Issue' || payload.action !== 'create') {
       return NextResponse.json({ message: 'Event ignored' });
-    }
-
-    // Check if this is an assignment change (not just any update)
-    const wasAssigned =
-      payload.updatedFrom?.assigneeId !== undefined &&
-      payload.updatedFrom?.assigneeId !== payload.data.assigneeId &&
-      payload.data.assigneeId !== null;
-
-    if (!wasAssigned) {
-      return NextResponse.json({ message: 'Not an assignment event' });
     }
 
     // Fetch full issue details
@@ -90,7 +80,7 @@ export async function POST(request: NextRequest) {
       );
     }
 
-    console.log('✅ Processing assignment:', issue.identifier);
+    console.log('✅ Processing new issue:', issue.identifier);
 
     // Extract Weave trace URL if present
     const weaveTraceUrl = extractWeaveTraceUrl(issue.description);
