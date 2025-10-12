@@ -8,8 +8,8 @@ const openSans = Open_Sans({
 });
 
 export const metadata: Metadata = {
-  title: 'AG-UI + Mastra App',
-  description: 'AI Agent powered by Mastra and AG-UI Protocol',
+  title: 'Semi-Autonomous Versioned Evals',
+  description: 'Proof of concept for a self-improving agent system',
 };
 
 export default function RootLayout({
