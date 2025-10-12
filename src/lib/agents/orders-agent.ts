@@ -193,6 +193,16 @@ async function* generateStream(
   if (conversationId) {
     const projectName = process.env.WEAVE_PROJECT_NAME;
     const wandbEntity = process.env.WANDB_ENTITY;
+
+    console.log('[Orders Agent] Trace URL generation:', {
+      hasConversationId: !!conversationId,
+      conversationId,
+      hasProjectName: !!projectName,
+      projectName,
+      hasWandbEntity: !!wandbEntity,
+      wandbEntity,
+    });
+
     if (projectName && wandbEntity) {
       const filter = encodeURIComponent(JSON.stringify({
         "output.conversationId": conversationId
@@ -207,8 +217,13 @@ async function* generateStream(
         logicOperator: "and"
       }));
       const traceUrl = `https://wandb.ai/${wandbEntity}/${projectName}/weave/traces?filter=${filter}&filters=${filters}`;
+      console.log('[Orders Agent] ✓ Generated trace URL:', traceUrl);
       yield { type: 'trace_url', url: traceUrl };
+    } else {
+      console.warn('[Orders Agent] ✗ Cannot generate trace URL: missing projectName or wandbEntity');
     }
+  } else {
+    console.warn('[Orders Agent] ✗ Cannot generate trace URL: no conversationId provided');
   }
 }
 

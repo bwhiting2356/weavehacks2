@@ -4,23 +4,42 @@ let weaveClient: weave.WeaveClient | null = null;
 
 export async function initWeave() {
   if (weaveClient) {
+    console.log('Weave already initialized, returning existing client');
     return weaveClient;
   }
 
   const apiKey = process.env.WANDB_API_KEY;
   const projectName = process.env.WEAVE_PROJECT_NAME;
+  const wandbEntity = process.env.WANDB_ENTITY;
+
+  console.log('Weave initialization attempt:', {
+    hasApiKey: !!apiKey,
+    hasProjectName: !!projectName,
+    hasWandbEntity: !!wandbEntity,
+    projectName,
+    wandbEntity,
+  });
 
   if (!apiKey || !projectName) {
-    console.warn('Weave not initialized: Missing WANDB_API_KEY or WEAVE_PROJECT_NAME');
+    console.warn('Weave not initialized: Missing WANDB_API_KEY or WEAVE_PROJECT_NAME', {
+      hasApiKey: !!apiKey,
+      hasProjectName: !!projectName,
+    });
     return null;
   }
 
   try {
     weaveClient = await weave.init(projectName);
-    console.log(`Weave initialized for project: ${projectName}`);
+    console.log(`✓ Weave initialized successfully for project: ${projectName}`);
     return weaveClient;
   } catch (error) {
-    console.error('Failed to initialize Weave:', error);
+    console.error('✗ Failed to initialize Weave:', error);
+    if (error instanceof Error) {
+      console.error('Error details:', {
+        message: error.message,
+        stack: error.stack,
+      });
+    }
     return null;
   }
 }
