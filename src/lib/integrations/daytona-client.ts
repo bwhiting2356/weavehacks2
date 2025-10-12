@@ -39,6 +39,10 @@ export async function createSandboxAndExecute(params: SandboxExecutionParams) {
         ANTHROPIC_API_KEY: process.env.ANTHROPIC_API_KEY?.trim() || '',
         WANDB_API_KEY: process.env.WANDB_API_KEY?.trim() || '',
         WANDB_ENTITY: process.env.WANDB_ENTITY?.trim() || '',
+        WEAVE_PROJECT_NAME: process.env.WEAVE_PROJECT_NAME?.trim() || '',
+        GOOGLE_GENERATIVE_AI_API_KEY: process.env.GOOGLE_GENERATIVE_AI_API_KEY?.trim() || '',
+        HELICONE_API_KEY: process.env.HELICONE_API_KEY?.trim() || '',
+        ENABLE_LLM_CACHE: 'true', // Enable caching for evals
       },
     });
 
@@ -189,9 +193,16 @@ ${weaveTraceUrl ? `- Weave Trace: ${weaveTraceUrl}\n` : ''}
 
 **Your Task:**
 1. Analyze the ticket requirements
-2. Implement the necessary code changes to address the ticket
-3. Run any necessary builds or tests to verify your changes work
+2. **REQUIRED - Write an eval FIRST (Test-Driven Development):**
+   - Before implementing any code changes, create a new eval file in the \`evals/\` directory
+   - Follow the existing eval format (see \`evals/schema.json\` and other eval files for examples)
+   - The eval should test the specific behavior described in the ticket
+   - Name it descriptively (e.g., \`greeting-howdy.json\` for a greeting change, \`concise-responses.json\` for response length changes)
+   - Use the standard format: name, input (array of messages), expectedOutput (clear description of desired behavior), numTrials (default 10), passThreshold (default 80)
+   - The eval defines what "success" looks like - write it before coding
+3. Implement the necessary code changes to make the eval pass
 4. Create a git commit with a meaningful commit message following the format: "${issue.identifier}: <short description>"
+   - Include BOTH the code changes AND the new eval file in the commit
    - The commit message should explain WHY the changes were made, not just WHAT changed
 5. After completing the work, output a PR description in this EXACT format:
 
@@ -205,7 +216,8 @@ ${weaveTraceUrl ? `- Weave Trace: ${weaveTraceUrl}\n` : ''}
 - [etc.]
 
 ## Testing
-[What testing you did, if any]
+- Created new eval: [name of eval file]
+- [Any other testing you did]
 ---PR_DESCRIPTION_END---
 
 **Environment:**
@@ -234,18 +246,111 @@ PROMPTEOF`
       throw new Error(`Failed to write prompt file: ${writePromptResult.result}`);
     }
 
-    // Run Claude CLI in headless mode with explicit PATH
+    // Run Claude CLI in headless mode with explicit PATH using a session for async execution
     // Use --dangerously-skip-permissions for fully autonomous operation in the sandbox
     console.log('Executing Claude command with PATH:', claudePath);
     console.log('Working directory:', repoDir);
 
-    const claudeResult = await sandbox.process.executeCommand(
-      `bash -c 'PATH=${claudePath} && cd ${repoDir} && claude -p "$(cat ${promptFile})" --dangerously-skip-permissions'`
-    );
+    const sessionId = `claude-session-${Date.now()}`;
+    await sandbox.process.createSession(sessionId);
 
-    console.log('✅ Claude Code finished');
-    console.log('Exit code:', claudeResult.exitCode);
-    console.log('Output:', claudeResult.result);
+    // Execute Claude command asynchronously
+    const executeResponse = await sandbox.process.executeSessionCommand(sessionId, {
+      command: `bash -c 'PATH=${claudePath} && cd ${repoDir} && claude -p "$(cat ${promptFile})" --dangerously-skip-permissions'`,
+      runAsync: true
+    });
+
+    console.log('✅ Claude Code started asynchronously, command ID:', executeResponse.cmdId);
+
+    // Wait for command to complete by polling (with timeout of 10 minutes)
+    const startTime = Date.now();
+    const timeoutMs = 10 * 60 * 1000; // 10 minutes
+    let commandCompleted = false;
+    let claudeResult: any = null;
+    let lastProgressUpdate = 0;
+    let consecutiveErrors = 0;
+    const maxConsecutiveErrors = 3;
+    let pollCount = 0;
+
+    while (!commandCompleted && (Date.now() - startTime) < timeoutMs) {
+      // Wait before polling (2 seconds for first poll, 5 seconds after)
+      const pollDelay = pollCount === 0 ? 2000 : 5000;
+      await new Promise(resolve => setTimeout(resolve, pollDelay));
+      pollCount++;
+
+      try {
+        const commandInfo = await sandbox.process.getSessionCommand(sessionId, executeResponse.cmdId!);
+
+        // Reset error counter on successful API call
+        consecutiveErrors = 0;
+
+        if (commandInfo.exitCode !== undefined && commandInfo.exitCode !== null) {
+          commandCompleted = true;
+
+          // Get the full command logs
+          const logs = await sandbox.process.getSessionCommandLogs(sessionId, executeResponse.cmdId!);
+
+          claudeResult = {
+            exitCode: commandInfo.exitCode,
+            result: logs.output || logs.stdout || ''
+          };
+
+          console.log('✅ Claude Code finished');
+          console.log('Exit code:', claudeResult.exitCode);
+          console.log('Output length:', claudeResult.result?.length || 0);
+        } else {
+          const elapsedSeconds = Math.round((Date.now() - startTime) / 1000);
+          console.log('⏳ Claude Code still running... (elapsed:', elapsedSeconds, 'seconds)');
+
+          // Post progress update to Linear every 60 seconds
+          if (elapsedSeconds - lastProgressUpdate >= 60) {
+            lastProgressUpdate = elapsedSeconds;
+            const minutes = Math.floor(elapsedSeconds / 60);
+            await addCommentToIssue(
+              issue.id,
+              `⏳ **Claude Code is working...** (${minutes} minute${minutes !== 1 ? 's' : ''} elapsed)\n\nImplementing changes, running tests, and creating commits. This can take 5-15 minutes for complex tasks.`
+            ).catch(() => {}); // Don't fail if comment fails
+          }
+        }
+      } catch (pollingError: any) {
+        consecutiveErrors++;
+        const elapsedSeconds = Math.round((Date.now() - startTime) / 1000);
+        console.error(`⚠️ Error polling session command (attempt ${consecutiveErrors}/${maxConsecutiveErrors}):`, pollingError.message);
+
+        // Log detailed error info
+        console.error('Polling error details:', {
+          sessionId,
+          cmdId: executeResponse.cmdId,
+          elapsedSeconds,
+          errorMessage: pollingError.message,
+          errorStack: pollingError.stack
+        });
+
+        if (consecutiveErrors >= maxConsecutiveErrors) {
+          // Post error to Linear before throwing
+          await addCommentToIssue(
+            issue.id,
+            `❌ **Polling Error**\n\nFailed to check Claude Code status after ${consecutiveErrors} attempts.\n\nError: ${pollingError.message}\n\nElapsed time: ${Math.floor(elapsedSeconds / 60)} minutes`
+          ).catch(() => {});
+
+          throw new Error(`Failed to poll session command after ${maxConsecutiveErrors} consecutive errors: ${pollingError.message}`);
+        }
+
+        // Continue polling - the delay at the start of the loop will provide exponential backoff
+        console.log(`Will retry polling in ${5000 * consecutiveErrors}ms...`);
+      }
+    }
+
+    // Clean up session
+    try {
+      await sandbox.process.deleteSession(sessionId);
+    } catch (e) {
+      console.warn('Failed to delete session:', e);
+    }
+
+    if (!commandCompleted) {
+      throw new Error('Claude Code execution timed out after 10 minutes');
+    }
 
     if (claudeResult.exitCode !== 0) {
       // Post error details to Linear
