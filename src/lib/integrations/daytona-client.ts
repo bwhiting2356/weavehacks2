@@ -166,24 +166,51 @@ ${weaveTraceUrl ? '- Weave MCP server is configured and ready to use' : ''}
 
 Please implement the changes now.`;
 
-    // Escape the prompt for shell
-    const escapedPrompt = prompt.replace(/\\/g, '\\\\').replace(/"/g, '\\"').replace(/\$/g, '\\$').replace(/`/g, '\\`');
+    // Escape the prompt for shell (using heredoc to avoid escaping issues)
+    const promptFile = `${repoDir}/.claude-prompt.txt`;
+    const createPromptCmd = `cat > "${promptFile}" << 'PROMPTEOF'
+${prompt}
+PROMPTEOF`;
+
+    await sandbox.process.executeCommand(createPromptCmd);
 
     // Configure git before Claude runs
     await sandbox.process.executeCommand(`git -C "${repoDir}" config user.name "Linear Bot"`);
     await sandbox.process.executeCommand(`git -C "${repoDir}" config user.email "bot@example.com"`);
     await sandbox.process.executeCommand(`git -C "${repoDir}" remote set-url origin ${authenticatedUrl}`);
 
-    // Run Claude Code CLI in the sandbox
-    const claudeCommand = `cd "${repoDir}" && claude "${escapedPrompt}"`;
+    // Run Claude Code CLI in headless mode with proper flags
+    // - Use --print for non-interactive mode
+    // - Use --permission-mode acceptEdits to auto-accept file changes
+    // - Use --output-format json for structured output
+    // - Use --allowedTools to permit Read, Write, Edit, Bash
+    const claudeCommand = `cd "${repoDir}" && cat "${promptFile}" | claude --print --permission-mode acceptEdits --output-format json --allowedTools "Read,Write,Edit,Bash"`;
 
-    console.log('Executing Claude Code...');
-    const claudeResult = await sandbox.process.executeCommand(claudeCommand);
+    console.log('Executing Claude Code in headless mode...');
+    const claudeResult = await sandbox.process.executeCommand(
+      claudeCommand,
+      repoDir,
+      undefined, // no extra env vars
+      600 // 10 minute timeout in seconds
+    );
 
-    console.log('Claude Code output:', claudeResult.result);
+    console.log('Claude Code finished with exit code:', claudeResult.exitCode);
 
     if (claudeResult.exitCode !== 0) {
-      throw new Error(`Claude Code failed with exit code ${claudeResult.exitCode}: ${claudeResult.result}`);
+      console.error('Claude Code error output:', claudeResult.result);
+      throw new Error(`Claude Code failed with exit code ${claudeResult.exitCode}`);
+    }
+
+    // Parse JSON output
+    let claudeOutput;
+    try {
+      claudeOutput = JSON.parse(claudeResult.result);
+      console.log('Claude session ID:', claudeOutput.session_id);
+      console.log('Duration:', claudeOutput.duration_ms, 'ms');
+      console.log('Cost:', claudeOutput.total_cost_usd, 'USD');
+    } catch (parseError) {
+      console.error('Failed to parse Claude output:', claudeResult.result);
+      throw new Error('Failed to parse Claude JSON output');
     }
 
     // Check if commits were made
@@ -204,7 +231,9 @@ Please implement the changes now.`;
     const commitMsgResult = await sandbox.process.executeCommand(
       `git -C "${repoDir}" log -1 --pretty=%B`
     );
-    const implementationSummary = commitMsgResult.result || 'Implementation completed';
+
+    // Use Claude's result as the summary, or fall back to commit message
+    const implementationSummary = claudeOutput.result || commitMsgResult.result || 'Implementation completed';
 
     // Create PR with Claude's summary
     const prTitle = `${issue.identifier}: ${issue.title}`;
