@@ -87,20 +87,27 @@ export async function createSandboxAndExecute(params: SandboxExecutionParams) {
 
     console.log('🤖 Installing Claude CLI...');
 
-    // Install Claude CLI
+    // Install Claude CLI - need to run in bash and source the profile to update PATH
     const installResult = await sandbox.process.executeCommand(
-      'curl -fsSL https://claude.ai/install.sh | bash'
+      'bash -c "curl -fsSL https://claude.ai/install.sh | bash && source ~/.bashrc 2>/dev/null || source ~/.bash_profile 2>/dev/null || true"'
     );
     if (installResult.exitCode !== 0) {
       throw new Error(`Claude CLI installation failed: ${installResult.result}`);
     }
 
     console.log('✅ Claude CLI installed');
+
+    // Verify Claude CLI is accessible
+    const verifyResult = await sandbox.process.executeCommand(
+      'bash -c "source ~/.bashrc 2>/dev/null || source ~/.bash_profile 2>/dev/null || true && which claude"'
+    );
+    console.log('Claude CLI location:', verifyResult.result);
+
     console.log('🤖 Configuring Wandb MCP server...');
 
     // Configure Wandb MCP server using the hosted HTTP transport
     const mcpConfigResult = await sandbox.process.executeCommand(
-      `sh -c 'export PATH=$HOME/.local/bin:$PATH && claude mcp add --transport http wandb https://mcp.withwandb.com/mcp'`
+      `bash -c "source ~/.bashrc 2>/dev/null || source ~/.bash_profile 2>/dev/null || true && claude mcp add --transport http wandb https://mcp.withwandb.com/mcp"`
     );
     if (mcpConfigResult.exitCode !== 0) {
       console.warn('⚠️ Warning: Could not configure Wandb MCP server:', mcpConfigResult.result);
@@ -174,9 +181,9 @@ PROMPTEOF`
       throw new Error(`Failed to write prompt file: ${writePromptResult.result}`);
     }
 
-    // Run Claude CLI in headless mode
+    // Run Claude CLI in headless mode - source bash profile to get PATH
     const claudeResult = await sandbox.process.executeCommand(
-      `sh -c 'export PATH=$HOME/.local/bin:$PATH && cd ${repoDir} && claude -p "$(cat ${promptFile})" --permission-mode acceptEdits'`
+      `bash -c "source ~/.bashrc 2>/dev/null || source ~/.bash_profile 2>/dev/null || true && cd ${repoDir} && claude -p \\"$(cat ${promptFile})\\" --permission-mode acceptEdits"`
     );
 
     console.log('✅ Claude Code finished');
