@@ -87,38 +87,46 @@ export async function createSandboxAndExecute(params: SandboxExecutionParams) {
 
     console.log('🤖 Installing Claude CLI...');
 
+    // Test network connectivity first
+    const netTest = await sandbox.process.executeCommand('curl -sI https://github.com | head -1');
+    console.log('Network test (github.com):', netTest.result);
+
     // Try to install Claude CLI with retries and fallback methods
     let installResult;
 
-    // Method 1: curl with retry
-    console.log('Attempting installation with curl...');
-    installResult = await sandbox.process.executeCommand(
-      'curl -fsSL --retry 3 --retry-delay 2 https://claude.ai/install.sh | bash'
-    );
-    console.log('Curl install output:', installResult.result);
-    console.log('Curl install exit code:', installResult.exitCode);
+    // Get architecture first
+    const arch = await sandbox.process.executeCommand('uname -m');
+    const archStr = arch.result?.trim() || 'x86_64';
+    console.log('Architecture:', archStr);
 
-    // Method 2: Try wget if curl failed
+    // Method 1: Try direct download of binary from GitHub (most reliable)
+    console.log('Attempting direct binary download from GitHub...');
+    await sandbox.process.executeCommand('mkdir -p $HOME/.local/bin');
+
+    installResult = await sandbox.process.executeCommand(
+      `curl -fsSL --retry 3 --connect-timeout 10 https://github.com/anthropics/claude-cli/releases/latest/download/claude-${archStr}-unknown-linux-gnu -o $HOME/.local/bin/claude && chmod +x $HOME/.local/bin/claude`
+    );
+    console.log('Direct binary install output:', installResult.result);
+    console.log('Direct binary install exit code:', installResult.exitCode);
+
+    // Method 2: curl with retry to install script
+    if (installResult.exitCode !== 0) {
+      console.log('Direct download failed, trying install script with curl...');
+      installResult = await sandbox.process.executeCommand(
+        'curl -fsSL --retry 3 --retry-delay 2 --connect-timeout 10 https://claude.ai/install.sh | bash'
+      );
+      console.log('Curl install output:', installResult.result);
+      console.log('Curl install exit code:', installResult.exitCode);
+    }
+
+    // Method 3: Try wget if curl failed
     if (installResult.exitCode !== 0) {
       console.log('Curl failed, trying wget...');
       installResult = await sandbox.process.executeCommand(
-        'wget -qO- https://claude.ai/install.sh | bash'
+        'wget -qO- --timeout=10 --tries=3 https://claude.ai/install.sh | bash'
       );
       console.log('Wget install output:', installResult.result);
       console.log('Wget install exit code:', installResult.exitCode);
-    }
-
-    // Method 3: Try direct download of binary if script methods failed
-    if (installResult.exitCode !== 0) {
-      console.log('Script download failed, trying direct binary download...');
-      const arch = await sandbox.process.executeCommand('uname -m');
-      const archStr = arch.result?.trim() || 'x86_64';
-
-      installResult = await sandbox.process.executeCommand(
-        `mkdir -p $HOME/.local/bin && curl -fsSL --retry 3 https://github.com/anthropics/claude-cli/releases/latest/download/claude-${archStr}-unknown-linux-gnu -o $HOME/.local/bin/claude && chmod +x $HOME/.local/bin/claude`
-      );
-      console.log('Direct binary install output:', installResult.result);
-      console.log('Direct binary install exit code:', installResult.exitCode);
     }
 
     if (installResult.exitCode !== 0) {
