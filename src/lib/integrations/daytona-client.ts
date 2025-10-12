@@ -87,15 +87,42 @@ export async function createSandboxAndExecute(params: SandboxExecutionParams) {
 
     console.log('🤖 Installing Claude CLI...');
 
-    // Install Claude CLI - the installer adds it to ~/.local/bin
-    const installResult = await sandbox.process.executeCommand(
-      'curl -fsSL https://claude.ai/install.sh | bash'
+    // Try to install Claude CLI with retries and fallback methods
+    let installResult;
+
+    // Method 1: curl with retry
+    console.log('Attempting installation with curl...');
+    installResult = await sandbox.process.executeCommand(
+      'curl -fsSL --retry 3 --retry-delay 2 https://claude.ai/install.sh | bash'
     );
-    console.log('Install output:', installResult.result);
-    console.log('Install exit code:', installResult.exitCode);
+    console.log('Curl install output:', installResult.result);
+    console.log('Curl install exit code:', installResult.exitCode);
+
+    // Method 2: Try wget if curl failed
+    if (installResult.exitCode !== 0) {
+      console.log('Curl failed, trying wget...');
+      installResult = await sandbox.process.executeCommand(
+        'wget -qO- https://claude.ai/install.sh | bash'
+      );
+      console.log('Wget install output:', installResult.result);
+      console.log('Wget install exit code:', installResult.exitCode);
+    }
+
+    // Method 3: Try direct download of binary if script methods failed
+    if (installResult.exitCode !== 0) {
+      console.log('Script download failed, trying direct binary download...');
+      const arch = await sandbox.process.executeCommand('uname -m');
+      const archStr = arch.result?.trim() || 'x86_64';
+
+      installResult = await sandbox.process.executeCommand(
+        `mkdir -p $HOME/.local/bin && curl -fsSL --retry 3 https://github.com/anthropics/claude-cli/releases/latest/download/claude-${archStr}-unknown-linux-gnu -o $HOME/.local/bin/claude && chmod +x $HOME/.local/bin/claude`
+      );
+      console.log('Direct binary install output:', installResult.result);
+      console.log('Direct binary install exit code:', installResult.exitCode);
+    }
 
     if (installResult.exitCode !== 0) {
-      throw new Error(`Claude CLI installation failed: ${installResult.result}`);
+      throw new Error(`Claude CLI installation failed with all methods: ${installResult.result}`);
     }
 
     console.log('✅ Claude CLI installed');
