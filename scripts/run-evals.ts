@@ -1,4 +1,4 @@
-import { readdir, readFile } from 'fs/promises';
+import { readdir, readFile, writeFile } from 'fs/promises';
 import { join, resolve } from 'path';
 import { config } from 'dotenv';
 import { Eval, EvalResult } from '../src/lib/types/evals';
@@ -147,6 +147,11 @@ async function main() {
   console.log('━'.repeat(50));
   console.log(`Summary: ${passed} passed, ${failed} failed out of ${results.length} total`);
   console.log('━'.repeat(50));
+
+  // Save results to JSON file
+  const resultsPath = join(process.cwd(), 'eval-results.json');
+  await writeFile(resultsPath, JSON.stringify(results, null, 2));
+  console.log(`\nResults saved to: ${resultsPath}`);
 
   // Exit with error code if any failed
   process.exit(failed > 0 ? 1 : 0);

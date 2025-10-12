@@ -2,6 +2,7 @@ import { NextResponse } from 'next/server';
 import { NextRequest } from 'next/server';
 import { EvalResult } from '@/lib/types/evals';
 import { execSync } from 'child_process';
+import AdmZip from 'adm-zip';
 
 interface WorkflowRun {
   id: number;
@@ -124,18 +125,46 @@ export async function GET(request: NextRequest) {
       });
     }
 
-    // Get the logs for the job
-    const logsUrl = `https://api.github.com/repos/${owner}/${repo}/actions/jobs/${evalJob.id}/logs`;
-    const logsResponse = await fetch(logsUrl, { headers });
+    // Get artifacts for the run
+    const artifactsUrl = `https://api.github.com/repos/${owner}/${repo}/actions/runs/${latestRun.id}/artifacts`;
+    const artifactsResponse = await fetch(artifactsUrl, { headers });
 
-    if (!logsResponse.ok) {
-      throw new Error(`Failed to fetch logs: ${logsResponse.statusText}`);
+    if (!artifactsResponse.ok) {
+      throw new Error(`Failed to fetch artifacts: ${artifactsResponse.statusText}`);
     }
 
-    const logs = await logsResponse.text();
+    const artifactsData = await artifactsResponse.json();
+    const resultsArtifact = artifactsData.artifacts?.find(
+      (a: any) => a.name === 'eval-results'
+    );
 
-    // Parse the logs to extract eval results
-    const results = parseEvalLogs(logs);
+    if (!resultsArtifact) {
+      return NextResponse.json({
+        hasResults: false,
+        message: 'No eval results artifact found for this run',
+      });
+    }
+
+    // Download the artifact
+    const artifactDownloadUrl = resultsArtifact.archive_download_url;
+    const artifactResponse = await fetch(artifactDownloadUrl, { headers });
+
+    if (!artifactResponse.ok) {
+      throw new Error(`Failed to download artifact: ${artifactResponse.statusText}`);
+    }
+
+    // The artifact is a zip file, we need to extract it
+    const zipBuffer = Buffer.from(await artifactResponse.arrayBuffer());
+    const zip = new AdmZip(zipBuffer);
+    const zipEntries = zip.getEntries();
+
+    const resultsEntry = zipEntries.find((entry) => entry.entryName === 'eval-results.json');
+    if (!resultsEntry) {
+      throw new Error('eval-results.json not found in artifact');
+    }
+
+    const resultsJson = resultsEntry.getData().toString('utf8');
+    const results = JSON.parse(resultsJson) as EvalResult[];
 
     return NextResponse.json({
       hasResults: true,
@@ -154,84 +183,4 @@ export async function GET(request: NextRequest) {
       { status: 500 }
     );
   }
-}
-
-function parseEvalLogs(logs: string): EvalResult[] {
-  const results: EvalResult[] = [];
-  const lines = logs.split('\n');
-
-  let currentEval: string | null = null;
-  let currentPassed: boolean | null = null;
-  let currentResponse: string | null = null;
-  let currentReasoning: string | null = null;
-  let currentError: string | null = null;
-  let currentExpectedOutput: string = '';
-
-  for (let i = 0; i < lines.length; i++) {
-    const line = lines[i];
-
-    // Look for "Running: <eval name>..."
-    const runningMatch = line.match(/Running: (.+?)\.\.\./);
-    if (runningMatch) {
-      // Save previous eval if exists
-      if (currentEval && currentPassed !== null) {
-        results.push({
-          name: currentEval,
-          passed: currentPassed,
-          judgeReasoning: currentReasoning || '',
-          actualResponse: currentResponse || '',
-          expectedOutput: currentExpectedOutput,
-          error: currentError || undefined,
-        });
-      }
-
-      // Start new eval
-      currentEval = runningMatch[1];
-      currentPassed = null;
-      currentResponse = null;
-      currentReasoning = null;
-      currentError = null;
-      currentExpectedOutput = '';
-      continue;
-    }
-
-    // Look for pass/fail indicators
-    if (line.includes('✅ PASSED')) {
-      currentPassed = true;
-    } else if (line.includes('❌ FAILED')) {
-      currentPassed = false;
-    }
-
-    // Look for response
-    const responseMatch = line.match(/Response: "(.+?)"/);
-    if (responseMatch) {
-      currentResponse = responseMatch[1];
-    }
-
-    // Look for judge reasoning
-    const reasoningMatch = line.match(/Judge reasoning: (.+)/);
-    if (reasoningMatch) {
-      currentReasoning = reasoningMatch[1];
-    }
-
-    // Look for error
-    const errorMatch = line.match(/Error: (.+)/);
-    if (errorMatch && currentEval) {
-      currentError = errorMatch[1];
-    }
-  }
-
-  // Don't forget the last eval
-  if (currentEval && currentPassed !== null) {
-    results.push({
-      name: currentEval,
-      passed: currentPassed,
-      judgeReasoning: currentReasoning || '',
-      actualResponse: currentResponse || '',
-      expectedOutput: currentExpectedOutput,
-      error: currentError || undefined,
-    });
-  }
-
-  return results;
 }

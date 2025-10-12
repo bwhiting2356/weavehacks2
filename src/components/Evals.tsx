@@ -202,90 +202,80 @@ export default function Evals() {
 
               {/* Expanded Content */}
               {isExpanded && (
-                <div className="border-t border-gray-300 dark:border-gray-700 p-4 bg-gray-50 dark:bg-gray-800">
+                <div className="border-t border-gray-300 dark:border-gray-700 p-4 bg-gray-50 dark:bg-gray-800 space-y-6">
+                  {/* First Row: Input & Expected Output */}
                   <div className="grid grid-cols-2 gap-6">
-                    {/* Left Column: Input & Actual Output */}
-                    <div className="space-y-4">
-                      {/* Input */}
-                      <div>
-                        <h4 className="text-sm font-semibold text-gray-700 dark:text-gray-300 mb-2">
-                          Input:
-                        </h4>
-                        <div className="space-y-4">
-                          {evalItem.input.map((msg, idx) => (
-                            <MessageBubble
-                              key={idx}
-                              role={msg.role}
-                              content={msg.content}
-                            />
-                          ))}
-                        </div>
-                      </div>
-
-                      {/* Actual Output */}
-                      <div>
-                        <h4 className="text-sm font-semibold text-gray-700 dark:text-gray-300 mb-2">
-                          Actual Output:
-                        </h4>
-                        {result ? (
-                          result.error ? (
-                            <div className="bg-red-100 dark:bg-red-900/30 border border-red-300 dark:border-red-800 rounded p-3">
-                              <p className="text-sm text-red-800 dark:text-red-200">
-                                Error: {result.error}
-                              </p>
-                            </div>
-                          ) : (
-                            <div className="bg-white dark:bg-gray-900 border border-gray-300 dark:border-gray-600 rounded p-3">
-                              <p className="text-sm text-gray-800 dark:text-gray-200 whitespace-pre-wrap">
-                                {result.actualResponse}
-                              </p>
-                            </div>
-                          )
-                        ) : (
-                          <div className="bg-gray-100 dark:bg-gray-800 border border-gray-300 dark:border-gray-700 rounded p-3">
-                            <p className="text-sm text-gray-500 dark:text-gray-500 italic">
-                              No eval run available. Run evals to see actual output.
-                            </p>
-                          </div>
-                        )}
+                    {/* Input */}
+                    <div>
+                      <h4 className="text-sm font-semibold text-gray-700 dark:text-gray-300 mb-2">
+                        Input:
+                      </h4>
+                      <div className="space-y-4">
+                        {evalItem.input.map((msg, idx) => (
+                          <MessageBubble
+                            key={idx}
+                            role={msg.role}
+                            content={msg.content}
+                          />
+                        ))}
                       </div>
                     </div>
 
-                    {/* Right Column: Expected Output & Judge Reasoning */}
-                    <div className="space-y-4">
-                      {/* Expected Output */}
-                      <div>
-                        <h4 className="text-sm font-semibold text-gray-700 dark:text-gray-300 mb-2">
-                          Expected Output:
-                        </h4>
-                        <div className="bg-white dark:bg-gray-900 border border-gray-300 dark:border-gray-600 rounded p-3">
-                          <p className="text-sm text-gray-800 dark:text-gray-200 whitespace-pre-wrap">
-                            {evalItem.expectedOutput}
-                          </p>
-                        </div>
+                    {/* Expected Output */}
+                    <div>
+                      <h4 className="text-sm font-semibold text-gray-700 dark:text-gray-300 mb-2">
+                        Expected Output:
+                      </h4>
+                      <div className="bg-white dark:bg-gray-900 border border-gray-300 dark:border-gray-600 rounded p-3">
+                        <p className="text-sm text-gray-800 dark:text-gray-200 whitespace-pre-wrap">
+                          {evalItem.expectedOutput}
+                        </p>
                       </div>
+                    </div>
+                  </div>
 
-                      {/* Judge Reasoning */}
-                      <div>
-                        <h4 className="text-sm font-semibold text-gray-700 dark:text-gray-300 mb-2">
-                          Judge Reasoning:
-                        </h4>
-                        {result && !result.error ? (
+                  {/* Second Row: Actual Output & Judge Reasoning */}
+                  {result ? (
+                    result.error ? (
+                      <div className="bg-red-100 dark:bg-red-900/30 border border-red-300 dark:border-red-800 rounded p-3">
+                        <p className="text-sm text-red-800 dark:text-red-200">
+                          Error: {result.error}
+                        </p>
+                      </div>
+                    ) : (
+                      <div className="grid grid-cols-2 gap-6">
+                        {/* Actual Output */}
+                        <div>
+                          <h4 className="text-sm font-semibold text-gray-700 dark:text-gray-300 mb-2">
+                            Actual Output:
+                          </h4>
+                          <div className="bg-white dark:bg-gray-900 border border-gray-300 dark:border-gray-600 rounded p-3">
+                            <p className="text-sm text-gray-800 dark:text-gray-200 whitespace-pre-wrap">
+                              {result.actualResponse}
+                            </p>
+                          </div>
+                        </div>
+
+                        {/* Judge Reasoning */}
+                        <div>
+                          <h4 className="text-sm font-semibold text-gray-700 dark:text-gray-300 mb-2">
+                            Judge Reasoning:
+                          </h4>
                           <div className="bg-white dark:bg-gray-900 border border-gray-300 dark:border-gray-600 rounded p-3">
                             <p className="text-sm text-gray-800 dark:text-gray-200 whitespace-pre-wrap">
                               {result.judgeReasoning}
                             </p>
                           </div>
-                        ) : (
-                          <div className="bg-gray-100 dark:bg-gray-800 border border-gray-300 dark:border-gray-700 rounded p-3">
-                            <p className="text-sm text-gray-500 dark:text-gray-500 italic">
-                              No eval run available. Run evals to see judge reasoning.
-                            </p>
-                          </div>
-                        )}
+                        </div>
                       </div>
+                    )
+                  ) : (
+                    <div className="bg-gray-100 dark:bg-gray-800 border border-gray-300 dark:border-gray-700 rounded p-3">
+                      <p className="text-sm text-gray-500 dark:text-gray-500 italic">
+                        No eval run available. Run evals to see actual output and judge reasoning.
+                      </p>
                     </div>
-                  </div>
+                  )}
                 </div>
               )}
             </div>
