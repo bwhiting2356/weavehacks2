@@ -9,8 +9,5 @@
         }
       ]
     }
-  ],
-  "env": {
-    "VERCEL_WEBHOOK_SECRET": "@vercel-webhook-secret"
-  }
+  ]
 }
