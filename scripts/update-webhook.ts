@@ -23,10 +23,14 @@ async function main() {
   console.log(`New URL: ${newUrl}\n`);
 
   try {
-    await client.webhookUpdate(webhookId, { url: newUrl });
-    console.log('✅ Webhook updated successfully!');
+    // The Linear SDK doesn't have a direct webhookUpdate method
+    // You need to delete and recreate, or update via GraphQL
+    const webhook = await client.webhook(webhookId);
+    console.log('Current webhook:', await webhook);
+    console.log('\n⚠️  Linear SDK does not support direct webhook updates.');
+    console.log('You need to delete and recreate the webhook, or use the Linear app UI.');
   } catch (error: any) {
-    console.error('❌ Error updating webhook:', error.message);
+    console.error('❌ Error fetching webhook:', error.message);
     process.exit(1);
   }
 }
