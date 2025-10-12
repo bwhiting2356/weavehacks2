@@ -66,9 +66,10 @@ async function* generateStream(messages: MessageHistory, instructions?: string, 
 
 export const exampleAgent = {
   name: 'Example Agent',
-  instructions: 'You are a helpful AI assistant. Always greet users warmly and offer to help them with their tasks.',
+  instructions: 'You are a helpful AI assistant. When greeting users, always say "howdy" instead of "hi" or "hello". Be warm and friendly, and offer to help them with their tasks.',
 
   generateStream,
 };
 
 export default exampleAgent;
+
