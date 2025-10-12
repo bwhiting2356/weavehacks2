@@ -1,7 +1,6 @@
 import { LinearIssueData } from './linear-client';
 import { addCommentToIssue } from './linear-client';
 import { Daytona } from '@daytonaio/sdk';
-import { runClaudeAgent } from './claude-agent';
 
 if (!process.env.DAYTONA_API_KEY) {
   throw new Error('DAYTONA_API_KEY is required');
@@ -41,12 +40,15 @@ export async function createSandboxAndExecute(params: SandboxExecutionParams) {
     const githubToken = process.env.GITHUB_TOKEN.trim();
     const repoUrl = process.env.GIT_REPO_URL.trim();
 
-    // Create sandbox with GitHub token for git operations
+    // Create sandbox with GitHub token for git operations, Claude API key, and Wandb API key
     sandbox = await daytona.create({
       language: 'typescript',
       envVars: {
         GH_TOKEN: githubToken,
         GITHUB_TOKEN: githubToken,
+        ANTHROPIC_API_KEY: process.env.ANTHROPIC_API_KEY!.trim(),
+        WANDB_API_KEY: process.env.WANDB_API_KEY!.trim(),
+        WANDB_ENTITY: process.env.WANDB_ENTITY!.trim(),
       },
     });
 
@@ -93,10 +95,39 @@ export async function createSandboxAndExecute(params: SandboxExecutionParams) {
     // Install dependencies
     await sandbox.process.executeCommand(`sh -c 'cd ${repoDir} ; npm install'`);
 
-    console.log('🤖 Starting Claude agent to implement changes...');
+    console.log('🤖 Installing Claude CLI...');
 
-    // Build prompt for Claude
-    const prompt = `You are an autonomous coding agent working on implementing changes for a Linear ticket.
+    // Install Claude CLI
+    const installResult = await sandbox.process.executeCommand(
+      'curl -fsSL https://claude.ai/install.sh | bash'
+    );
+    if (installResult.exitCode !== 0) {
+      throw new Error(`Claude CLI installation failed: ${installResult.result}`);
+    }
+
+    console.log('✅ Claude CLI installed');
+    console.log('🤖 Configuring Wandb MCP server...');
+
+    // Configure Wandb MCP server using the hosted HTTP transport
+    const mcpConfigResult = await sandbox.process.executeCommand(
+      `sh -c 'export PATH=$HOME/.local/bin:$PATH && claude mcp add --transport http wandb https://mcp.withwandb.com/mcp'`
+    );
+    if (mcpConfigResult.exitCode !== 0) {
+      console.warn('⚠️ Warning: Could not configure Wandb MCP server:', mcpConfigResult.result);
+      // Don't fail the whole process, just log a warning
+    } else {
+      console.log('✅ Wandb MCP server configured');
+    }
+
+    console.log('🤖 Starting Claude Code to implement changes...');
+
+    // Configure git before Claude runs
+    await sandbox.process.executeCommand(`git -C "${repoDir}" config user.name "Linear Bot"`);
+    await sandbox.process.executeCommand(`git -C "${repoDir}" config user.email "bot@example.com"`);
+    await sandbox.process.executeCommand(`git -C "${repoDir}" remote set-url origin ${authenticatedUrl}`);
+
+    // Build prompt for Claude - escape for shell
+    const promptText = `You are an autonomous coding agent working on implementing changes for a Linear ticket.
 
 **Issue Details:**
 - ID: ${issue.identifier}
@@ -104,6 +135,7 @@ export async function createSandboxAndExecute(params: SandboxExecutionParams) {
 - Description:
 ${issue.description || 'No description provided'}
 - URL: ${issue.url}
+${weaveTraceUrl ? `- Weave Trace: ${weaveTraceUrl}\n` : ''}
 
 **Your Task:**
 1. Analyze the ticket requirements
@@ -132,64 +164,39 @@ ${issue.description || 'No description provided'}
 - Git is configured with user "Linear Bot <bot@example.com>"
 - Authenticated git remote is already set up
 
-**Available Tools:**
-- bash: Execute shell commands (git, npm, tests, etc.)
-- read_file: Read file contents
-- write_file: Write/create files
-- list_files: List directory contents
+**Available MCP Tools:**
+You have access to Weights & Biases / Weave MCP tools for querying experiment data and traces:
+- query_wandb_tool: Query W&B runs, metrics, and experiments
+- query_weave_traces_tool: Analyze LLM traces and evaluations
+- count_weave_traces_tool: Count traces and get storage metrics
+${weaveTraceUrl ? `\nIf relevant to the task, you can use these tools to query data from the Weave trace mentioned above (entity: ${process.env.WANDB_ENTITY}, project: ${process.env.WEAVE_PROJECT_NAME}).` : ''}
 
 Please implement the changes now, then output the PR description in the exact format specified above.`;
 
-    // Configure git before Claude runs
-    await sandbox.process.executeCommand(`git -C "${repoDir}" config user.name "Linear Bot"`);
-    await sandbox.process.executeCommand(`git -C "${repoDir}" config user.email "bot@example.com"`);
-    await sandbox.process.executeCommand(`git -C "${repoDir}" remote set-url origin ${authenticatedUrl}`);
-
-    // Create tool executor that runs commands in the Daytona sandbox
-    const toolExecutor = {
-      async executeBash(command: string) {
-        const result = await sandbox.process.executeCommand(`sh -c 'cd ${repoDir} && ${command}'`);
-        return {
-          output: result.result || '',
-          exitCode: result.exitCode || 0,
-        };
-      },
-      async readFile(path: string) {
-        const result = await sandbox.process.executeCommand(`cat "${repoDir}/${path}"`);
-        if (result.exitCode !== 0) {
-          throw new Error(`Failed to read file: ${result.result}`);
-        }
-        return result.result || '';
-      },
-      async writeFile(path: string, content: string) {
-        // Use heredoc to avoid escaping issues
-        const writeCmd = `cat > "${repoDir}/${path}" << 'FILEEOF'
-${content}
-FILEEOF`;
-        const result = await sandbox.process.executeCommand(writeCmd);
-        if (result.exitCode !== 0) {
-          throw new Error(`Failed to write file: ${result.result}`);
-        }
-      },
-      async listFiles(path: string) {
-        const result = await sandbox.process.executeCommand(`ls -1 "${repoDir}/${path}"`);
-        if (result.exitCode !== 0) {
-          throw new Error(`Failed to list files: ${result.result}`);
-        }
-        return (result.result || '').split('\n').filter(Boolean);
-      },
-    };
-
-    // Run Claude agent
-    const agentResult = await runClaudeAgent(prompt, toolExecutor, 30);
-
-    console.log('✅ Claude agent finished');
-    console.log('Tool uses:', agentResult.toolUses);
-    console.log('Commits made:', agentResult.commits.length);
-
-    if (!agentResult.success) {
-      throw new Error(`Agent did not complete successfully: ${agentResult.finalMessage}`);
+    // Write prompt to file to avoid shell escaping issues
+    const promptFile = `/tmp/claude-prompt-${Date.now()}.txt`;
+    const writePromptResult = await sandbox.process.executeCommand(
+      `cat > ${promptFile} << 'PROMPTEOF'
+${promptText}
+PROMPTEOF`
+    );
+    if (writePromptResult.exitCode !== 0) {
+      throw new Error(`Failed to write prompt file: ${writePromptResult.result}`);
     }
+
+    // Run Claude CLI in headless mode
+    const claudeResult = await sandbox.process.executeCommand(
+      `sh -c 'export PATH=$HOME/.local/bin:$PATH && cd ${repoDir} && claude -p "$(cat ${promptFile})" --permission-mode acceptEdits'`
+    );
+
+    console.log('✅ Claude Code finished');
+    console.log('Exit code:', claudeResult.exitCode);
+
+    if (claudeResult.exitCode !== 0) {
+      throw new Error(`Claude Code execution failed: ${claudeResult.result}`);
+    }
+
+    const agentOutput = claudeResult.result || '';
 
     // Check if commits were made
     const gitLogResult = await sandbox.process.executeCommand(
@@ -207,11 +214,9 @@ FILEEOF`;
 
     // Extract PR description from Claude's output
     let prDescription = '';
-    if (agentResult.finalMessage) {
-      const prMatch = agentResult.finalMessage.match(/---PR_DESCRIPTION_START---([\s\S]*?)---PR_DESCRIPTION_END---/);
-      if (prMatch) {
-        prDescription = prMatch[1].trim();
-      }
+    const prMatch = agentOutput.match(/---PR_DESCRIPTION_START---([\s\S]*?)---PR_DESCRIPTION_END---/);
+    if (prMatch) {
+      prDescription = prMatch[1].trim();
     }
 
     // Fallback to commit message if no PR description found
