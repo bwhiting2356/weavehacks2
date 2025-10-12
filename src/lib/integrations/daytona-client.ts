@@ -101,9 +101,13 @@ export async function createSandboxAndExecute(params: SandboxExecutionParams) {
 
     console.log('✅ Claude CLI installed via npm');
 
-    // Get npm global bin directory
-    const npmBinResult = await sandbox.process.executeCommand('npm bin -g');
-    const npmBinDir = npmBinResult.result?.trim() || '/usr/local/bin';
+    // Get npm prefix to find where global packages are installed
+    const npmPrefixResult = await sandbox.process.executeCommand('npm prefix -g');
+    const npmPrefix = npmPrefixResult.result?.trim() || '/usr/local';
+    console.log('NPM global prefix:', npmPrefix);
+
+    // Global packages are typically in {prefix}/bin
+    const npmBinDir = `${npmPrefix}/bin`;
     console.log('NPM global bin directory:', npmBinDir);
 
     // Define the PATH that includes npm global bin
