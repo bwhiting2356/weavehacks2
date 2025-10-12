@@ -89,68 +89,83 @@ export default function Evals() {
   return (
     <div className="space-y-6">
       {/* Header */}
-      <div className="flex justify-between items-center">
+      <div className="flex justify-between items-start gap-4">
         <div>
           <h1 className="text-2xl font-bold text-gray-900 dark:text-gray-100">
             Evaluations
           </h1>
           <p className="text-sm text-gray-600 dark:text-gray-400 mt-1">
-            {evals.length} example{evals.length !== 1 ? 's' : ''}
+            {evals.length} eval example{evals.length !== 1 ? 's' : ''}
           </p>
         </div>
         <div className="flex items-center gap-4">
-          {!ciResults?.hasResults && (
+          {!ciResults?.hasResults ? (
             <p className="text-sm text-yellow-800 dark:text-yellow-200">
               {ciResults?.message || 'No CI results found for this branch'}
             </p>
+          ) : (
+            <div className="bg-gray-100 dark:bg-gray-800 rounded-lg px-3 py-2 border border-gray-300 dark:border-gray-700">
+              <div className="flex items-center gap-2">
+                <span className="text-sm text-gray-600 dark:text-gray-400">
+                  branch:
+                </span>
+                <span className="text-sm font-mono text-gray-900 dark:text-gray-100">
+                  {branch}
+                </span>
+                <span className="text-sm text-gray-600 dark:text-gray-400">•</span>
+                {ciResults.status === 'success' ? (
+                  <span className="px-2 py-0.5 text-xs font-semibold rounded-full bg-green-100 dark:bg-green-900/30 text-green-800 dark:text-green-200">
+                    PASS
+                  </span>
+                ) : ciResults.status === 'failure' ? (
+                  <span className="px-2 py-0.5 text-xs font-semibold rounded-full bg-red-100 dark:bg-red-900/30 text-red-800 dark:text-red-200">
+                    FAIL
+                  </span>
+                ) : (
+                  <span className="px-2 py-0.5 text-xs font-semibold rounded-full bg-yellow-100 dark:bg-yellow-900/30 text-yellow-800 dark:text-yellow-200">
+                    {ciResults.status?.toUpperCase() || 'UNKNOWN'}
+                  </span>
+                )}
+                {ciResults.createdAt && (
+                  <>
+                    <span className="text-sm text-gray-600 dark:text-gray-400">•</span>
+                    <span className="text-sm text-gray-600 dark:text-gray-400">
+                      {new Date(ciResults.createdAt).toLocaleString()}
+                    </span>
+                  </>
+                )}
+                {ciResults.runUrl && (
+                  <a
+                    href={ciResults.runUrl}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    className="ml-1 p-2 bg-gray-700 text-white rounded hover:bg-gray-600 transition-colors flex items-center"
+                    title="View on GitHub"
+                    aria-label="View on GitHub"
+                  >
+                    <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+                      <path d="M18 13v6a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h6"></path>
+                      <polyline points="15 3 21 3 21 9"></polyline>
+                      <line x1="10" y1="14" x2="21" y2="3"></line>
+                    </svg>
+                  </a>
+                )}
+              </div>
+            </div>
           )}
           <button
             onClick={() => loadData(branch)}
-            className="px-4 py-2 bg-blue-500 text-white rounded-lg hover:bg-blue-600 transition-colors text-sm"
+            className="px-4 py-2 bg-blue-500 text-white rounded-lg hover:bg-blue-600 transition-colors text-sm whitespace-nowrap flex items-center gap-2"
           >
+            <svg xmlns="http://www.w3.org/2000/svg" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+              <polyline points="23 4 23 10 17 10"></polyline>
+              <polyline points="1 20 1 14 7 14"></polyline>
+              <path d="M3.51 9a9 9 0 0 1 14.85-3.36L23 10M1 14l4.64 4.36A9 9 0 0 0 20.49 15"></path>
+            </svg>
             Refresh
           </button>
         </div>
       </div>
-
-      {/* CI Results Status */}
-      {ciResults?.hasResults && (
-        <div className="bg-gray-100 dark:bg-gray-800 rounded-lg p-4 border border-gray-300 dark:border-gray-700">
-          <div className="flex items-center justify-between">
-            <div>
-              <h2 className="font-semibold text-gray-900 dark:text-gray-100">
-                CI Results for branch: {branch}
-              </h2>
-              <p className="text-sm text-gray-600 dark:text-gray-400 mt-1">
-                Status: <span className={`font-medium ${
-                  ciResults.status === 'success'
-                    ? 'text-green-600 dark:text-green-400'
-                    : ciResults.status === 'failure'
-                    ? 'text-red-600 dark:text-red-400'
-                    : 'text-yellow-600 dark:text-yellow-400'
-                }`}>
-                  {ciResults.status}
-                </span>
-              </p>
-              {ciResults.createdAt && (
-                <p className="text-sm text-gray-600 dark:text-gray-400">
-                  Run at: {new Date(ciResults.createdAt).toLocaleString()}
-                </p>
-              )}
-            </div>
-            {ciResults.runUrl && (
-              <a
-                href={ciResults.runUrl}
-                target="_blank"
-                rel="noopener noreferrer"
-                className="px-4 py-2 bg-gray-700 text-white rounded-lg hover:bg-gray-600 transition-colors text-sm"
-              >
-                View on GitHub
-              </a>
-            )}
-          </div>
-        </div>
-      )}
 
       {/* Evals List */}
       <div className="space-y-4">
@@ -270,6 +285,7 @@ export default function Evals() {
                             key={idx}
                             role={msg.role}
                             content={msg.content}
+                            hideTraceLoading={true}
                           />
                         ))}
                       </div>
@@ -371,6 +387,7 @@ export default function Evals() {
                                   <MessageBubble
                                     role="assistant"
                                     content={currentTrial.actualResponse}
+                                    hideTraceLoading={true}
                                   />
                                 </div>
 

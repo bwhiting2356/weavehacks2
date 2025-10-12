@@ -50,7 +50,7 @@ const model = genAI.getGenerativeModel(
 );
 
 
-const initiateStream = weave.op(async function initiateStream(messages: MessageHistory, systemInstruction: string, conversationId?: string, seed?: number) {
+const initiateStream = weave.op(async (messages: MessageHistory, systemInstruction: string, conversationId?: string, seed?: number) => {
   // Convert message history to Gemini's chat format
   const contents = messages.map(msg => ({
     role: msg.role === 'assistant' ? 'model' : 'user',
@@ -97,7 +97,7 @@ async function* generateStream(messages: MessageHistory, instructions?: string, 
     }
   }
 
-  const logCall = await weave.op(async function logComplete(msgs: MessageHistory, response: string, convId?: string) {
+  const logCall = await weave.op(async (msgs: MessageHistory, response: string, convId?: string) => {
     return { messages: msgs, response, conversationId: convId, timestamp: new Date().toISOString() };
   })(messages, fullResponse, conversationId);
 
