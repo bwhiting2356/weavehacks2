@@ -1,7 +1,7 @@
 import ReactMarkdown from 'react-markdown';
 import remarkGfm from 'remark-gfm';
 import { capitalize } from '@/lib/utils/string';
-import OrderCard from './OrderCard';
+import { getToolRenderer } from '@/lib/config/tool-renderers';
 
 interface MessageBubbleProps {
   role: 'user' | 'assistant';
@@ -73,11 +73,17 @@ export default function MessageBubble({ role, content, traceUrl, hideTraceLoadin
       </div>
 
       {/* Render tool call UI if present */}
-      {toolCall && toolCall.name === 'getOrderInfo' && (
-        <div className="mb-3 max-w-[80%] w-full">
-          <OrderCard data={toolCall.data} />
-        </div>
-      )}
+      {toolCall && (() => {
+        const ToolRenderer = getToolRenderer(toolCall.name);
+        if (ToolRenderer) {
+          return (
+            <div className="mb-3 max-w-[80%] w-full">
+              <ToolRenderer data={toolCall.data} />
+            </div>
+          );
+        }
+        return null;
+      })()}
 
       {/* Render text content if present */}
       {content && (
