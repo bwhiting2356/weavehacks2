@@ -2,7 +2,7 @@ import { LinearIssueData } from './linear-client';
 import { addCommentToIssue } from './linear-client';
 import { Daytona } from '@daytonaio/sdk';
 
-const daytona = new Daytona({ apiKey: process.env.DAYTONA_API_KEY });
+const daytona = new Daytona({ apiKey: process.env.DAYTONA_API_KEY?.trim() });
 
 interface SandboxExecutionParams {
   issue: LinearIssueData;
@@ -19,8 +19,8 @@ export async function createSandboxAndExecute(params: SandboxExecutionParams) {
 
   try {
 
-    const githubToken = process.env.GITHUB_TOKEN;
-    const repoUrl = process.env.GIT_REPO_URL;
+    const githubToken = process.env.GITHUB_TOKEN?.trim();
+    const repoUrl = process.env.GIT_REPO_URL?.trim();
 
     if (!githubToken) {
       throw new Error('GITHUB_TOKEN environment variable is not set');
@@ -36,9 +36,9 @@ export async function createSandboxAndExecute(params: SandboxExecutionParams) {
       envVars: {
         GH_TOKEN: githubToken,
         GITHUB_TOKEN: githubToken,
-        ANTHROPIC_API_KEY: process.env.ANTHROPIC_API_KEY || '',
-        WANDB_API_KEY: process.env.WANDB_API_KEY || '',
-        WANDB_ENTITY: process.env.WANDB_ENTITY || '',
+        ANTHROPIC_API_KEY: process.env.ANTHROPIC_API_KEY?.trim() || '',
+        WANDB_API_KEY: process.env.WANDB_API_KEY?.trim() || '',
+        WANDB_ENTITY: process.env.WANDB_ENTITY?.trim() || '',
       },
     });
 
