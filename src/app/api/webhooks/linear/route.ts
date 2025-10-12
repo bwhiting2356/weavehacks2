@@ -80,8 +80,6 @@ export async function POST(request: NextRequest) {
       return NextResponse.json({ message: 'Not an assignment event' });
     }
 
-    console.log('👤 Issue assigned, fetching details...');
-
     // Fetch full issue details
     const issue = await getIssueById(payload.data.id);
 
@@ -92,23 +90,10 @@ export async function POST(request: NextRequest) {
       );
     }
 
-    console.log('📋 Issue details:', {
-      title: issue.title,
-      identifier: issue.identifier,
-      assignee: issue.assigneeName,
-      branchName: issue.branchName,
-    });
-
-    // TODO: Check if assigned to bot user
-    // For now, we'll process all assignments for testing
-    // if (issue.assigneeId !== process.env.LINEAR_BOT_USER_ID) {
-    //   return NextResponse.json({ message: 'Not assigned to bot' });
-    // }
+    console.log('✅ Processing assignment:', issue.identifier);
 
     // Extract Weave trace URL if present
     const weaveTraceUrl = extractWeaveTraceUrl(issue.description);
-
-    console.log('🔗 Weave trace:', weaveTraceUrl || 'Not found');
 
     // Use Vercel's waitUntil() to run sandbox creation in the background
     // This ensures the work completes even after the response is sent
