@@ -16,11 +16,14 @@ interface CIResults {
   error?: string;
 }
 
-export default function Evals() {
+interface EvalsProps {
+  branch: string;
+}
+
+export default function Evals({ branch }: EvalsProps) {
   const [evals, setEvals] = useState<EvalWithFilename[]>([]);
   const [ciResults, setCiResults] = useState<CIResults | null>(null);
   const [loading, setLoading] = useState(true);
-  const [branch, setBranch] = useState<string>('');
   const [expandedEval, setExpandedEval] = useState<string | null>(null);
   const [selectedTrialIndex, setSelectedTrialIndex] = useState<Record<string, number>>({});
 
@@ -45,30 +48,11 @@ export default function Evals() {
     }
   }, []);
 
-  const fetchBranchAndLoadData = useCallback(async () => {
-    setLoading(true);
-    try {
-      // First, get the current branch
-      const branchResponse = await fetch('/api/git/branch');
-      const branchData = await branchResponse.json();
-
-      if (branchData.branch) {
-        setBranch(branchData.branch);
-        // Then load data with the branch
-        await loadData(branchData.branch);
-      } else {
-        console.error('Failed to get branch:', branchData.error);
-      }
-    } catch (error) {
-      console.error('Error fetching branch:', error);
-    } finally {
-      setLoading(false);
-    }
-  }, [loadData]);
-
   useEffect(() => {
-    fetchBranchAndLoadData();
-  }, [fetchBranchAndLoadData]);
+    if (branch) {
+      loadData(branch);
+    }
+  }, [branch, loadData]);
 
   const getResultForEval = (evalName: string): EvalResult | undefined => {
     return ciResults?.results?.find(r => r.name === evalName);
@@ -94,9 +78,6 @@ export default function Evals() {
           <h1 className="text-2xl font-bold text-gray-900 dark:text-gray-100">
             Evaluations
           </h1>
-          <p className="text-sm text-gray-600 dark:text-gray-400 mt-1">
-            {evals.length} eval example{evals.length !== 1 ? 's' : ''}
-          </p>
         </div>
         <div className="flex items-center gap-4">
           {!ciResults?.hasResults ? (
@@ -107,10 +88,7 @@ export default function Evals() {
             <div className="bg-gray-100 dark:bg-gray-800 rounded-lg px-3 py-2 border border-gray-300 dark:border-gray-700">
               <div className="flex items-center gap-2">
                 <span className="text-sm text-gray-600 dark:text-gray-400">
-                  branch:
-                </span>
-                <span className="text-sm font-mono text-gray-900 dark:text-gray-100">
-                  {branch}
+                  {evals.length} example{evals.length !== 1 ? 's' : ''}
                 </span>
                 <span className="text-sm text-gray-600 dark:text-gray-400">•</span>
                 {ciResults.status === 'success' ? (
@@ -153,17 +131,6 @@ export default function Evals() {
               </div>
             </div>
           )}
-          <button
-            onClick={() => loadData(branch)}
-            className="px-4 py-2 bg-blue-500 text-white rounded-lg hover:bg-blue-600 transition-colors text-sm whitespace-nowrap flex items-center gap-2"
-          >
-            <svg xmlns="http://www.w3.org/2000/svg" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
-              <polyline points="23 4 23 10 17 10"></polyline>
-              <polyline points="1 20 1 14 7 14"></polyline>
-              <path d="M3.51 9a9 9 0 0 1 14.85-3.36L23 10M1 14l4.64 4.36A9 9 0 0 0 20.49 15"></path>
-            </svg>
-            Refresh
-          </button>
         </div>
       </div>
 
