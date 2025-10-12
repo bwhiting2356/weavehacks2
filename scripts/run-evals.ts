@@ -1,7 +1,8 @@
 import { readdir, readFile, writeFile } from 'fs/promises';
 import { join, resolve } from 'path';
 import { config } from 'dotenv';
-import { Eval, EvalResult } from '../src/lib/types/evals';
+import { Eval, EvalResult, EvalRunResult } from '../src/lib/types/evals';
+import { getLastCacheStatus, resetCacheStatus } from '../src/lib/utils/cache-tracking-fetch';
 
 // Load environment variables from .env file
 config({ path: resolve(__dirname, '../.env') });
@@ -23,11 +24,16 @@ async function loadEvals(): Promise<Eval[]> {
 
 async function judgeResponse(
   genAI: any,
+  getRequestOptions: any,
   userMessage: string,
   actualResponse: string,
-  expectedOutput: string
-): Promise<{ passed: boolean; reasoning: string }> {
-  const judgeModel = genAI.getGenerativeModel({ model: 'gemini-2.5-flash' });
+  expectedOutput: string,
+  seed?: number
+): Promise<{ passed: boolean; reasoning: string; judgeCacheStatus: 'HIT' | 'MISS' | 'DISABLED' }> {
+  const judgeModel = genAI.getGenerativeModel(
+    { model: 'gemini-2.5-pro' },
+    getRequestOptions(seed) // Use Helicone proxy for judge with seed
+  );
 
   const prompt = `You are an expert evaluator judging the quality of an AI assistant's response.
 
@@ -45,7 +51,17 @@ Respond in the following JSON format:
   "reasoning": "Brief explanation of why the response did or did not meet the expected output"
 }`;
 
-  const result = await judgeModel.generateContent(prompt);
+  // Use temperature=0 for deterministic judge responses when caching is enabled
+  const generationConfig = process.env.ENABLE_LLM_CACHE === 'true'
+    ? { temperature: 0 }
+    : undefined;
+
+  resetCacheStatus(); // Reset before making the call
+  const result = await judgeModel.generateContent(
+    prompt,
+    ...(generationConfig ? [{ generationConfig }] : [])
+  );
+  const judgeCacheStatus = getLastCacheStatus(); // Capture cache status
   const responseText = result.response.text();
 
   // Extract JSON from the response
@@ -58,10 +74,17 @@ Respond in the following JSON format:
   return {
     passed: judgment.passed,
     reasoning: judgment.reasoning,
+    judgeCacheStatus,
   };
 }
 
-async function runEval(exampleAgent: any, genAI: any, evalData: Eval): Promise<EvalResult> {
+async function runSingleEval(
+  exampleAgent: any,
+  genAI: any,
+  getRequestOptions: any,
+  evalData: Eval,
+  seed: number
+): Promise<EvalRunResult> {
   try {
     // Validate that we have input
     if (!evalData.input || evalData.input.length === 0) {
@@ -77,44 +100,76 @@ async function runEval(exampleAgent: any, genAI: any, evalData: Eval): Promise<E
       throw new Error('No user message found in eval');
     }
 
-    // Pass the full message history to the agent
+    // Pass the full message history to the agent with seed
+    resetCacheStatus(); // Reset before agent call
     let actualResponse = '';
-    for await (const chunk of exampleAgent.generateStream(evalData.input)) {
-      actualResponse += chunk;
+    for await (const chunk of exampleAgent.generateStream(evalData.input, undefined, undefined, seed)) {
+      // Filter out trace URLs (they're objects, not strings)
+      if (typeof chunk === 'string') {
+        actualResponse += chunk;
+      }
     }
+    const agentCacheStatus = getLastCacheStatus(); // Capture agent cache status
 
     // Use LLM as judge to evaluate the response
     const judgment = await judgeResponse(
       genAI,
+      getRequestOptions,
       lastUserMessage.content,
       actualResponse.trim(),
-      evalData.expectedOutput
+      evalData.expectedOutput,
+      seed
     );
 
     return {
-      name: evalData.name,
+      seed,
       passed: judgment.passed,
       actualResponse: actualResponse.trim(),
-      expectedOutput: evalData.expectedOutput,
       judgeReasoning: judgment.reasoning,
+      agentCacheStatus,
+      judgeCacheStatus: judgment.judgeCacheStatus,
     };
   } catch (error) {
     return {
-      name: evalData.name,
+      seed,
       passed: false,
       actualResponse: '',
-      expectedOutput: evalData.expectedOutput,
       judgeReasoning: '',
       error: error instanceof Error ? error.message : 'Unknown error',
     };
   }
 }
 
+async function runEval(exampleAgent: any, genAI: any, getRequestOptions: any, evalData: Eval): Promise<EvalResult> {
+  const numRuns = evalData.numRuns ?? 10;
+  const passThreshold = evalData.passThreshold ?? 80;
+
+  // Run multiple times with different seeds in parallel
+  const runPromises = Array.from({ length: numRuns }, (_, i) =>
+    runSingleEval(exampleAgent, genAI, getRequestOptions, evalData, i)
+  );
+
+  const runs = await Promise.all(runPromises);
+
+  // Calculate pass rate
+  const passedRuns = runs.filter(r => r.passed).length;
+  const passRate = (passedRuns / numRuns) * 100;
+  const overallPassed = passRate >= passThreshold;
+
+  return {
+    name: evalData.name,
+    passed: overallPassed,
+    expectedOutput: evalData.expectedOutput,
+    runs,
+    passRate,
+  };
+}
+
 async function main() {
   console.log('🧪 Running evals...\n');
 
   // Import agent after env is loaded
-  const { exampleAgent, genAI } = await import('../src/lib/agents/example-agent');
+  const { exampleAgent, genAI, getRequestOptions } = await import('../src/lib/agents/example-agent');
 
   // Load all eval files
   const evals = await loadEvals();
@@ -123,21 +178,39 @@ async function main() {
   // Run each eval
   const results: EvalResult[] = [];
   for (const evalData of evals) {
-    console.log(`Running: ${evalData.name}...`);
-    const result = await runEval(exampleAgent, genAI, evalData);
+    const numRuns = evalData.numRuns ?? 10;
+    const passThreshold = evalData.passThreshold ?? 80;
+    console.log(`Running: ${evalData.name} (${numRuns} runs, ${passThreshold}% pass threshold)...`);
+
+    const result = await runEval(exampleAgent, genAI, getRequestOptions, evalData);
     results.push(result);
+
     console.log(result.passed ? '✅ PASSED' : '❌ FAILED');
+    console.log(`  Pass rate: ${result.passRate.toFixed(1)}% (${result.runs.filter(r => r.passed).length}/${result.runs.length})`);
+
+    // Show details for failed runs if overall failed
     if (!result.passed) {
-      if (result.error) {
-        console.log(`  Error: ${result.error}`);
-      } else {
-        console.log(`  Response: "${result.actualResponse}"`);
-        console.log(`  Judge reasoning: ${result.judgeReasoning}`);
+      const failedRuns = result.runs.filter(r => !r.passed);
+      console.log(`  Failed runs (seeds): ${failedRuns.map(r => r.seed).join(', ')}`);
+
+      // Show first failed run details
+      const firstFail = failedRuns[0];
+      if (firstFail) {
+        if (firstFail.error) {
+          console.log(`  Sample error (seed ${firstFail.seed}): ${firstFail.error}`);
+        } else {
+          console.log(`  Sample response (seed ${firstFail.seed}): "${firstFail.actualResponse}"`);
+          console.log(`  Sample judge reasoning: ${firstFail.judgeReasoning}`);
+        }
       }
     } else {
-      console.log(`  Response: "${result.actualResponse}"`);
-      console.log(`  Judge reasoning: ${result.judgeReasoning}`);
+      // Show first successful run
+      const firstPass = result.runs.find(r => r.passed);
+      if (firstPass) {
+        console.log(`  Sample response (seed ${firstPass.seed}): "${firstPass.actualResponse}"`);
+      }
     }
+
     console.log('');
   }
 

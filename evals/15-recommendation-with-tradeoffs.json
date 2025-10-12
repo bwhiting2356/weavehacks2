@@ -1,0 +1,10 @@
+{
+  "name": "Recommendation with Tradeoffs",
+  "input": [
+    {
+      "role": "user",
+      "content": "Should I use MongoDB or PostgreSQL for my new project?"
+    }
+  ],
+  "expectedOutput": "The response should acknowledge that the choice depends on project requirements and should ask about or discuss factors like data structure, scalability needs, and team expertise. It should present tradeoffs of both options without making a definitive recommendation unless caveated with specific use case scenarios."
+}

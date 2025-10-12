@@ -1,0 +1,10 @@
+{
+  "name": "Math Problem Solving",
+  "input": [
+    {
+      "role": "user",
+      "content": "If I have 15 apples and give away 1/3 of them, how many do I have left?"
+    }
+  ],
+  "expectedOutput": "The response should correctly calculate that 1/3 of 15 is 5, leaving 10 apples. It should show the work or reasoning clearly. The response should be accurate and educational, explaining the calculation process."
+}

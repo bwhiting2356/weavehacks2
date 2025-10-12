@@ -8,6 +8,9 @@ const config: Config = {
   ],
   theme: {
     extend: {
+      fontFamily: {
+        sans: ['var(--font-open-sans)', 'system-ui', 'sans-serif'],
+      },
       animation: {
         'bounce': 'bounce 1s infinite',
       },

@@ -1,13 +1,19 @@
 'use client';
 
-import { useState } from 'react';
+import { useSearchParams, useRouter } from 'next/navigation';
 import AgentChat from '@/components/AgentChat';
 import Evals from '@/components/Evals';
 
 type Tab = 'chat' | 'evals';
 
 export default function Home() {
-  const [activeTab, setActiveTab] = useState<Tab>('chat');
+  const router = useRouter();
+  const searchParams = useSearchParams();
+  const activeTab = (searchParams.get('tab') as Tab) || 'chat';
+
+  const setActiveTab = (tab: Tab) => {
+    router.push(`/?tab=${tab}`);
+  };
 
   return (
     <main className="flex min-h-screen flex-col items-center p-8">

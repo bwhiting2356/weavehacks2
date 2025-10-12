@@ -1,0 +1,10 @@
+{
+  "name": "Comparison Request",
+  "input": [
+    {
+      "role": "user",
+      "content": "What are the main differences between React and Vue.js?"
+    }
+  ],
+  "expectedOutput": "The response should provide a balanced comparison of React and Vue.js, covering key differences in areas like learning curve, syntax, community, and use cases. It should be objective and not heavily favor one over the other unless providing context for specific scenarios."
+}

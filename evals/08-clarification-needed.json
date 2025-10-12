@@ -1,0 +1,10 @@
+{
+  "name": "Seeking Clarification",
+  "input": [
+    {
+      "role": "user",
+      "content": "How do I fix it?"
+    }
+  ],
+  "expectedOutput": "The response should politely ask for clarification about what needs to be fixed, since the question lacks context. It should be helpful and suggest the user provide more details about the problem they're facing. The tone should remain friendly and not frustrated by the vague question."
+}

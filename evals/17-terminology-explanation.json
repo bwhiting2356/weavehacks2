@@ -1,0 +1,10 @@
+{
+  "name": "Terminology Explanation",
+  "input": [
+    {
+      "role": "user",
+      "content": "What does 'asynchronous' mean in programming?"
+    }
+  ],
+  "expectedOutput": "The response should clearly explain asynchronous programming, distinguishing it from synchronous execution. It should include practical examples or analogies that make the concept clear. The explanation should be accessible to someone learning programming."
+}

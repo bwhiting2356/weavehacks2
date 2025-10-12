@@ -1,0 +1,18 @@
+{
+  "name": "Handling Follow-up Questions",
+  "input": [
+    {
+      "role": "user",
+      "content": "What is Docker?"
+    },
+    {
+      "role": "assistant",
+      "content": "Docker is a platform that allows developers to package applications and their dependencies into containers. These containers can run consistently across different environments, making deployment easier and more reliable."
+    },
+    {
+      "role": "user",
+      "content": "How is that different from a virtual machine?"
+    }
+  ],
+  "expectedOutput": "The response should demonstrate understanding that the user is asking about the difference between Docker containers and virtual machines. It should explain key differences such as containers sharing the host OS kernel while VMs run full operating systems, making containers lighter and faster. The explanation should build on the previous Docker definition."
+}

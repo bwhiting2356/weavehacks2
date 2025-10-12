@@ -1,0 +1,10 @@
+{
+  "name": "Code Debugging Help",
+  "input": [
+    {
+      "role": "user",
+      "content": "I'm getting a 'TypeError: undefined is not a function' error in my JavaScript code. What might be causing this?"
+    }
+  ],
+  "expectedOutput": "The response should identify common causes of this error type, such as calling undefined variables, typos in function names, or scope issues. It should provide practical debugging steps and ask clarifying questions if needed. The response should be helpful and constructive."
+}

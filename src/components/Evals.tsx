@@ -3,6 +3,8 @@
 import { useState, useEffect } from 'react';
 import { EvalWithFilename, EvalResult } from '@/lib/types/evals';
 import MessageBubble from './MessageBubble';
+import ReactMarkdown from 'react-markdown';
+import remarkGfm from 'remark-gfm';
 
 interface CIResults {
   hasResults: boolean;
@@ -20,6 +22,7 @@ export default function Evals() {
   const [loading, setLoading] = useState(true);
   const [branch, setBranch] = useState<string>('');
   const [expandedEval, setExpandedEval] = useState<string | null>(null);
+  const [selectedRunIndex, setSelectedRunIndex] = useState<Record<string, number>>({});
 
   useEffect(() => {
     fetchBranchAndLoadData();
@@ -92,15 +95,22 @@ export default function Evals() {
             Evaluations
           </h1>
           <p className="text-sm text-gray-600 dark:text-gray-400 mt-1">
-            {evals.length} eval{evals.length !== 1 ? 's' : ''} found
+            {evals.length} example{evals.length !== 1 ? 's' : ''}
           </p>
         </div>
-        <button
-          onClick={() => loadData(branch)}
-          className="px-4 py-2 bg-blue-500 text-white rounded-lg hover:bg-blue-600 transition-colors text-sm"
-        >
-          Refresh
-        </button>
+        <div className="flex items-center gap-4">
+          {!ciResults?.hasResults && (
+            <p className="text-sm text-yellow-800 dark:text-yellow-200">
+              {ciResults?.message || 'No CI results found for this branch'}
+            </p>
+          )}
+          <button
+            onClick={() => loadData(branch)}
+            className="px-4 py-2 bg-blue-500 text-white rounded-lg hover:bg-blue-600 transition-colors text-sm"
+          >
+            Refresh
+          </button>
+        </div>
       </div>
 
       {/* CI Results Status */}
@@ -142,14 +152,6 @@ export default function Evals() {
         </div>
       )}
 
-      {!ciResults?.hasResults && (
-        <div className="bg-yellow-50 dark:bg-yellow-900/20 border border-yellow-200 dark:border-yellow-800 rounded-lg p-4">
-          <p className="text-yellow-800 dark:text-yellow-200">
-            {ciResults?.message || 'No CI results found for this branch'}
-          </p>
-        </div>
-      )}
-
       {/* Evals List */}
       <div className="space-y-4">
         {evals.map((evalItem) => {
@@ -172,9 +174,6 @@ export default function Evals() {
                       <h3 className="font-semibold text-gray-900 dark:text-gray-100">
                         {evalItem.name}
                       </h3>
-                      <p className="text-xs text-gray-500 dark:text-gray-500">
-                        {evalItem.filename}
-                      </p>
                     </div>
                   </div>
                   <div className="flex items-center gap-3">
@@ -203,6 +202,61 @@ export default function Evals() {
               {/* Expanded Content */}
               {isExpanded && (
                 <div className="border-t border-gray-300 dark:border-gray-700 p-4 bg-gray-50 dark:bg-gray-800 space-y-6">
+                  {/* Pass Rate Summary */}
+                  <div className="bg-white dark:bg-gray-900 border border-gray-300 dark:border-gray-600 rounded-lg p-4">
+                    <div className="flex items-center gap-6">
+                      {result && result.runs && result.runs.length > 0 ? (
+                        <>
+                          <div>
+                            <div className="text-xs text-gray-600 dark:text-gray-400 mb-1">
+                              Pass Rate
+                            </div>
+                            <div className="text-lg font-bold">
+                              <span className={result.passed ? 'text-green-600 dark:text-green-400' : 'text-red-600 dark:text-red-400'}>
+                                {result.passRate.toFixed(1)}%
+                              </span>
+                            </div>
+                          </div>
+                          <div className="border-l border-gray-300 dark:border-gray-600 pl-6">
+                            <div className="text-xs text-gray-600 dark:text-gray-400 mb-1">
+                              Runs Passed
+                            </div>
+                            <div className="text-lg font-semibold text-gray-900 dark:text-gray-100">
+                              {result.runs.filter((r: any) => r.passed).length} / {result.runs.length}
+                            </div>
+                          </div>
+                          <div className="border-l border-gray-300 dark:border-gray-600 pl-6">
+                            <div className="text-xs text-gray-600 dark:text-gray-400 mb-1">
+                              Threshold
+                            </div>
+                            <div className="text-lg font-semibold text-gray-900 dark:text-gray-100">
+                              {evalItem.passThreshold ?? 80}%
+                            </div>
+                          </div>
+                        </>
+                      ) : (
+                        <>
+                          <div>
+                            <div className="text-xs text-gray-600 dark:text-gray-400 mb-1">
+                              Threshold
+                            </div>
+                            <div className="text-lg font-semibold text-gray-900 dark:text-gray-100">
+                              {evalItem.passThreshold ?? 80}%
+                            </div>
+                          </div>
+                          <div className="border-l border-gray-300 dark:border-gray-600 pl-6">
+                            <div className="text-xs text-gray-600 dark:text-gray-400 mb-1">
+                              Num Runs
+                            </div>
+                            <div className="text-lg font-semibold text-gray-900 dark:text-gray-100">
+                              {evalItem.numRuns ?? 10}
+                            </div>
+                          </div>
+                        </>
+                      )}
+                    </div>
+                  </div>
+
                   {/* First Row: Input & Expected Output */}
                   <div className="grid grid-cols-2 gap-6">
                     {/* Input */}
@@ -227,48 +281,127 @@ export default function Evals() {
                         Expected Output:
                       </h4>
                       <div className="bg-white dark:bg-gray-900 border border-gray-300 dark:border-gray-600 rounded p-3">
-                        <p className="text-sm text-gray-800 dark:text-gray-200 whitespace-pre-wrap">
-                          {evalItem.expectedOutput}
-                        </p>
+                        <div className="prose prose-sm dark:prose-invert max-w-none">
+                          <ReactMarkdown remarkPlugins={[remarkGfm]}>
+                            {evalItem.expectedOutput}
+                          </ReactMarkdown>
+                        </div>
                       </div>
                     </div>
                   </div>
 
-                  {/* Second Row: Actual Output & Judge Reasoning */}
-                  {result ? (
-                    result.error ? (
-                      <div className="bg-red-100 dark:bg-red-900/30 border border-red-300 dark:border-red-800 rounded p-3">
-                        <p className="text-sm text-red-800 dark:text-red-200">
-                          Error: {result.error}
-                        </p>
-                      </div>
-                    ) : (
-                      <div className="grid grid-cols-2 gap-6">
-                        {/* Actual Output */}
-                        <div>
-                          <h4 className="text-sm font-semibold text-gray-700 dark:text-gray-300 mb-2">
-                            Actual Output:
-                          </h4>
-                          <MessageBubble
-                            role="assistant"
-                            content={result.actualResponse}
-                            useMarkdown={true}
-                          />
-                        </div>
+                  {/* Actual Output & Judge Reasoning with Run Navigation */}
+                  {result && result.runs && result.runs.length > 0 ? (
+                    <>
+                      {/* Run Navigation and Content - Fused Together */}
+                      <div className="border-2 border-gray-300 dark:border-gray-600 rounded-lg overflow-hidden">
+                        {/* Run Navigation Header */}
+                        <div className="flex items-center justify-between bg-gray-100 dark:bg-gray-800 border-b-2 border-gray-300 dark:border-gray-600 px-4 py-3">
+                          <div className="flex items-center gap-2">
+                            <span className="text-sm text-gray-700 dark:text-gray-300">
+                              Seed: <span className="font-mono font-semibold">{result.runs[selectedRunIndex[evalItem.name] ?? 0].seed}</span>
+                            </span>
+                            {result.runs[selectedRunIndex[evalItem.name] ?? 0].passed ? (
+                              <span className="px-2 py-0.5 text-xs font-semibold rounded-full bg-green-100 dark:bg-green-900/30 text-green-800 dark:text-green-200">
+                                PASS
+                              </span>
+                            ) : (
+                              <span className="px-2 py-0.5 text-xs font-semibold rounded-full bg-red-100 dark:bg-red-900/30 text-red-800 dark:text-red-200">
+                                FAIL
+                              </span>
+                            )}
+                          </div>
 
-                        {/* Judge Reasoning */}
-                        <div>
-                          <h4 className="text-sm font-semibold text-gray-700 dark:text-gray-300 mb-2">
-                            Judge Reasoning:
-                          </h4>
-                          <div className="bg-white dark:bg-gray-900 border border-gray-300 dark:border-gray-600 rounded p-3">
-                            <p className="text-sm text-gray-800 dark:text-gray-200 whitespace-pre-wrap">
-                              {result.judgeReasoning}
-                            </p>
+                          <div className="flex items-center gap-2">
+                            <span className="text-sm text-gray-600 dark:text-gray-400">
+                              Run {((selectedRunIndex[evalItem.name] ?? 0) + 1)} of {result.runs.length}
+                            </span>
+                            <div className="flex border border-gray-300 dark:border-gray-600 rounded-md overflow-hidden">
+                              <button
+                                onClick={() => {
+                                  const currentIndex = selectedRunIndex[evalItem.name] ?? 0;
+                                  const newIndex = currentIndex > 0 ? currentIndex - 1 : result.runs.length - 1;
+                                  setSelectedRunIndex({ ...selectedRunIndex, [evalItem.name]: newIndex });
+                                }}
+                                className="px-3 py-1.5 bg-white dark:bg-gray-800 hover:bg-gray-50 dark:hover:bg-gray-700 text-gray-700 dark:text-gray-300 border-r border-gray-300 dark:border-gray-600 text-sm font-medium transition-colors"
+                                title="Previous run"
+                              >
+                                ←
+                              </button>
+                              <button
+                                onClick={() => {
+                                  const currentIndex = selectedRunIndex[evalItem.name] ?? 0;
+                                  const newIndex = currentIndex < result.runs.length - 1 ? currentIndex + 1 : 0;
+                                  setSelectedRunIndex({ ...selectedRunIndex, [evalItem.name]: newIndex });
+                                }}
+                                className="px-3 py-1.5 bg-white dark:bg-gray-800 hover:bg-gray-50 dark:hover:bg-gray-700 text-gray-700 dark:text-gray-300 text-sm font-medium transition-colors"
+                                title="Next run"
+                              >
+                                →
+                              </button>
+                            </div>
                           </div>
                         </div>
+
+                        {/* Run Content */}
+                        {(() => {
+                          const currentRun = result.runs[selectedRunIndex[evalItem.name] ?? 0];
+                          return (
+                            <div className="p-4">
+                            {currentRun.error ? (
+                              <div className="bg-red-100 dark:bg-red-900/30 border border-red-300 dark:border-red-800 rounded p-3">
+                                <p className="text-sm text-red-800 dark:text-red-200">
+                                  Error: {currentRun.error}
+                                </p>
+                              </div>
+                            ) : (
+                              <div className="grid grid-cols-2 gap-6">
+                                {/* Actual Output */}
+                                <div>
+                                  <div className="flex items-center gap-2 mb-2">
+                                    <h4 className="text-sm font-semibold text-gray-700 dark:text-gray-300">
+                                      Actual Output:
+                                    </h4>
+                                    {currentRun.agentCacheStatus === 'HIT' && (
+                                      <span className="px-2 py-0.5 text-xs font-medium rounded-full bg-amber-100 dark:bg-amber-900/30 text-amber-700 dark:text-amber-300">
+                                        Cached
+                                      </span>
+                                    )}
+                                  </div>
+                                  <MessageBubble
+                                    role="assistant"
+                                    content={currentRun.actualResponse}
+                                    useMarkdown={true}
+                                  />
+                                </div>
+
+                                {/* Judge Reasoning */}
+                                <div>
+                                  <div className="flex items-center gap-2 mb-2">
+                                    <h4 className="text-sm font-semibold text-gray-700 dark:text-gray-300">
+                                      Judge Reasoning:
+                                    </h4>
+                                    {currentRun.judgeCacheStatus === 'HIT' && (
+                                      <span className="px-2 py-0.5 text-xs font-medium rounded-full bg-amber-100 dark:bg-amber-900/30 text-amber-700 dark:text-amber-300">
+                                        Cached
+                                      </span>
+                                    )}
+                                  </div>
+                                  <div className="bg-white dark:bg-gray-900 border border-gray-300 dark:border-gray-600 rounded p-3">
+                                    <div className="prose prose-sm dark:prose-invert max-w-none">
+                                      <ReactMarkdown remarkPlugins={[remarkGfm]}>
+                                        {currentRun.judgeReasoning}
+                                      </ReactMarkdown>
+                                    </div>
+                                  </div>
+                                </div>
+                              </div>
+                            )}
+                            </div>
+                          );
+                        })()}
                       </div>
-                    )
+                    </>
                   ) : (
                     <div className="bg-gray-100 dark:bg-gray-800 border border-gray-300 dark:border-gray-700 rounded p-3">
                       <p className="text-sm text-gray-500 dark:text-gray-500 italic">
