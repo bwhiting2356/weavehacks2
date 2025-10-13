@@ -28,8 +28,8 @@ export async function GET(request: NextRequest) {
 
   try {
     // Get repository info from environment or parse from git remote
-    let owner = process.env.GITHUB_OWNER || 'bwhiting2356';
-    let repo = process.env.GITHUB_REPO || 'weavehacks2';
+    let owner = process.env.GITHUB_OWNER;
+    let repo = process.env.GITHUB_REPO;
 
     // Try to parse from environment variables set by Vercel or local git
     if (process.env.GIT_REPO_URL) {

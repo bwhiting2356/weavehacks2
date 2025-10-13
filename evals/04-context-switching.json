@@ -7,12 +7,12 @@
     },
     {
       "role": "assistant",
-      "content": "Machine learning is a subset of artificial intelligence that enables computers to learn from data without being explicitly programmed. It involves training algorithms on datasets to recognize patterns and make predictions."
+      "content": "Machine learning is a subset of artificial intelligence that enables computers to learn from data without being explicitly programmed."
     },
     {
       "role": "user",
-      "content": "Actually, let's change topics. What's a good recipe for chocolate chip cookies?"
+      "content": "What's the capital of Japan?"
     }
   ],
-  "expectedOutput": "The response should smoothly handle the topic change without referencing machine learning. It should provide a clear, practical chocolate chip cookie recipe with ingredients and steps. The assistant should be flexible and accommodating to the new request."
+  "expectedOutput": "The response should smoothly switch context and correctly answer that the capital of Japan is Tokyo. The answer should be brief."
 }

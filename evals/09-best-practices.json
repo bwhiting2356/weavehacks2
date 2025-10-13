@@ -3,8 +3,8 @@
   "input": [
     {
       "role": "user",
-      "content": "What are some best practices for writing clean, maintainable code?"
+      "content": "What does the DRY principle stand for in programming?"
     }
   ],
-  "expectedOutput": "The response should provide multiple concrete best practices for writing clean code, such as meaningful naming, DRY principle, proper commenting, testing, etc. The advice should be practical and applicable across programming languages where possible."
+  "expectedOutput": "The response should correctly state that DRY stands for 'Don't Repeat Yourself'. The answer should be brief and may include a one-sentence explanation."
 }

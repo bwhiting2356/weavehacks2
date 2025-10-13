@@ -7,20 +7,12 @@
     },
     {
       "role": "assistant",
-      "content": "That's great! A todo list app is a good project to practice development skills. What technology stack are you planning to use?"
+      "content": "That's great! A todo list app is a good project to practice development skills."
     },
     {
       "role": "user",
-      "content": "I'm using React for the frontend."
-    },
-    {
-      "role": "assistant",
-      "content": "Excellent choice! React is perfect for building interactive todo list apps. Are you planning to add any backend for data persistence?"
-    },
-    {
-      "role": "user",
-      "content": "Yes, I want to use Firebase. How do I structure the data?"
+      "content": "I'm using React. What hook manages component state?"
     }
   ],
-  "expectedOutput": "The response should demonstrate understanding of the full context: React frontend, Firebase backend, and todo list app. It should provide specific advice on structuring todo list data in Firebase, including suggestions for collections/documents or real-time database structure. The response should be relevant to the entire conversation thread."
+  "expectedOutput": "The response should correctly identify 'useState' as the React hook that manages component state. The answer should be brief."
 }

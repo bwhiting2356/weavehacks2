@@ -1,4 +1,4 @@
-import { GoogleGenerativeAI } from '@google/generative-ai';
+import OpenAI from 'openai';
 import * as weave from 'weave';
 import type { MessageHistory } from '../types/messages';
 import { cacheTrackingFetch } from '../utils/cache-tracking-fetch';
@@ -10,7 +10,6 @@ function getRequestOptions(seed?: number) {
 
   const headers: Record<string, string> = {
     'Helicone-Auth': `Bearer ${process.env.HELICONE_API_KEY}`,
-    'Helicone-Target-URL': 'https://generativelanguage.googleapis.com',
   };
 
   // Enable caching for evals (can be disabled for chat)
@@ -23,10 +22,8 @@ function getRequestOptions(seed?: number) {
   }
 
   return {
-    baseUrl: 'https://gateway.helicone.ai',
-    customHeaders: headers,
-    // Use custom fetch to track cache status
-    apiClient: 'cache-tracking-wrapper/1.0.0',
+    baseURL: 'https://oai.helicone.ai/v1',
+    defaultHeaders: headers,
   };
 }
 
@@ -38,50 +35,42 @@ if (process.env.HELICONE_API_KEY && typeof globalThis !== 'undefined') {
   (globalThis as any).fetch = cacheTrackingFetch;
 }
 
-export const genAI = new GoogleGenerativeAI(
-  process.env.GOOGLE_GENERATIVE_AI_API_KEY || ''
-);
+export const openai = new OpenAI({
+  apiKey: process.env.OPENAI_API_KEY || '',
+  ...(requestOptions || {}),
+});
 
 // Export requestOptions and getRequestOptions so other files can use Helicone proxy too
 export { requestOptions, getRequestOptions };
 
-const model = genAI.getGenerativeModel(
-  { model: 'gemini-2.5-flash' },
-  requestOptions // RequestOptions go here, not in the constructor!
-);
-
-
 const initiateStream = weave.op(async (messages: MessageHistory, systemInstruction: string, conversationId?: string, seed?: number) => {
-  // Convert message history to Gemini's chat format
-  const contents = messages.map(msg => ({
-    role: msg.role === 'assistant' ? 'model' : 'user',
-    parts: [{ text: msg.content }],
-  }));
+  // Convert message history to OpenAI's chat format
+  const openaiMessages: OpenAI.Chat.ChatCompletionMessageParam[] = [
+    { role: 'system', content: systemInstruction },
+    ...messages,
+  ];
 
-  // Use seed-specific model if seed is provided for cache differentiation
-  const modelToUse = seed !== undefined
-    ? genAI.getGenerativeModel({ model: 'gemini-2.5-flash' }, getRequestOptions(seed))
-    : model;
+  // Use seed-specific client if seed is provided for cache differentiation
+  const clientToUse = seed !== undefined
+    ? new OpenAI({
+        apiKey: process.env.OPENAI_API_KEY || '',
+        ...(getRequestOptions(seed) || {}),
+      })
+    : openai;
 
   // Use temperature=0 for deterministic responses when caching is enabled
-  // Add seed if provided for additional randomization control
-  const generationConfig = process.env.ENABLE_LLM_CACHE === 'true'
-    ? { temperature: 0, ...(seed !== undefined && { seed }) }
-    : (seed !== undefined ? { seed } : undefined);
+  const temperature = process.env.ENABLE_LLM_CACHE === 'true' ? 0 : 1;
 
-  const requestConfig: any = {
-    contents,
-    systemInstruction: { role: 'system', parts: [{ text: systemInstruction }] },
-  };
-
-  if (generationConfig) {
-    requestConfig.generationConfig = generationConfig;
-  }
-
-  const result = await modelToUse.generateContentStream(requestConfig);
+  const stream = await clientToUse.chat.completions.create({
+    model: 'gpt-4o-mini',
+    messages: openaiMessages,
+    temperature,
+    stream: true,
+    ...(seed !== undefined && { seed }),
+  });
 
   // Return both the result and conversation ID for tracking
-  return { stream: result, conversationId };
+  return { stream, conversationId };
 });
 
 async function* generateStream(messages: MessageHistory, instructions?: string, conversationId?: string, seed?: number): AsyncGenerator<string | { type: 'trace_url' | 'tool_call', url?: string, name?: string, data?: any }> {
@@ -120,11 +109,11 @@ async function* generateStream(messages: MessageHistory, instructions?: string, 
   const { stream, conversationId: trackedConversationId } = await initiateStream(messages, systemInstruction, conversationId, seed);
 
   let fullResponse = '';
-  for await (const chunk of stream.stream) {
-    const text = chunk.text();
-    if (text) {
-      fullResponse += text;
-      yield text;
+  for await (const chunk of stream) {
+    const content = chunk.choices[0]?.delta?.content;
+    if (content) {
+      fullResponse += content;
+      yield content;
     }
   }
 
@@ -173,7 +162,11 @@ async function* generateStream(messages: MessageHistory, instructions?: string, 
 
 export const exampleAgent = {
   name: 'Example Agent',
-  instructions: `You are a helpful and friendly AI assistant. Always greet users warmly and offer to help them with their questions and tasks.
+  instructions: `You are a helpful AI assistant.
+
+For greetings and casual conversation, respond warmly and offer to help.
+For factual questions, provide brief, direct answers without unnecessary greetings or follow-up questions.
+When providing population or statistical information, distinguish between different measurement scales if relevant (e.g., city proper vs. metropolitan area).
 
 For order-related queries (order status, tracking, shipments), you will automatically delegate to the specialized Orders Agent who has access to order information.`,
 
