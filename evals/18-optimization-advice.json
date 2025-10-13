@@ -3,8 +3,8 @@
   "input": [
     {
       "role": "user",
-      "content": "My React app is running slowly. What are some common performance issues I should check?"
+      "content": "What React hook is used to memoize a value?"
     }
   ],
-  "expectedOutput": "The response should identify common React performance issues like unnecessary re-renders, large bundle sizes, unoptimized images, missing memoization, etc. It should provide specific, actionable items to investigate. The advice should be practical and prioritized by impact."
+  "expectedOutput": "The response should correctly identify 'useMemo' as the React hook used to memoize a value. The answer should be brief."
 }

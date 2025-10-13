@@ -183,7 +183,7 @@ export default function Evals({ branch }: EvalsProps) {
 
               {/* Expanded Content */}
               {isExpanded && (
-                <div className="border-t border-gray-300 dark:border-gray-700 p-4 bg-gray-50 dark:bg-gray-800 space-y-6">
+                <div className="border-t border-gray-300 dark:border-gray-700 p-4 bg-gray-50 dark:bg-gray-800 space-y-6 max-h-[600px] overflow-y-auto">
                   {/* Pass Rate Summary */}
                   <div className="bg-white dark:bg-gray-900 border border-gray-300 dark:border-gray-600 rounded-lg p-4">
                     <div className="flex items-center gap-6">

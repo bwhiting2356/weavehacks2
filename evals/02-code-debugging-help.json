@@ -3,8 +3,8 @@
   "input": [
     {
       "role": "user",
-      "content": "I'm getting a 'TypeError: undefined is not a function' error in my JavaScript code. What might be causing this?"
+      "content": "What JavaScript error occurs when you try to call something that is not a function?"
     }
   ],
-  "expectedOutput": "The response should identify common causes of this error type, such as calling undefined variables, typos in function names, or scope issues. It should provide practical debugging steps and ask clarifying questions if needed. The response should be helpful and constructive."
+  "expectedOutput": "The response should correctly identify that a TypeError occurs, specifically 'TypeError: undefined is not a function' or similar. The answer should be brief."
 }

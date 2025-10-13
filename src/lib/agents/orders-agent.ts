@@ -1,4 +1,4 @@
-import { GoogleGenerativeAI, SchemaType } from '@google/generative-ai';
+import OpenAI from 'openai';
 import * as weave from 'weave';
 import type { MessageHistory } from '../types/messages';
 import { getRequestOptions } from './example-agent';
@@ -20,20 +20,19 @@ export const getOrderInfo = weave.op(async (): Promise<typeof MOCK_ORDER> => {
   return MOCK_ORDER;
 });
 
-// Define function declaration for Gemini
-const getOrderInfoDeclaration = {
-  name: 'getOrderInfo',
-  description: 'Retrieves the current user\'s order information. This function requires NO arguments or parameters - simply call it directly whenever the user asks about their order, order status, tracking, or shipment. It will automatically return their order details including order ID, customer name, items, total, status, tracking number, and estimated delivery date.',
-  parameters: {
-    type: SchemaType.OBJECT,
-    properties: {},
-    required: []
+// Define function declaration for OpenAI
+const getOrderInfoTool: OpenAI.Chat.ChatCompletionTool = {
+  type: 'function',
+  function: {
+    name: 'getOrderInfo',
+    description: 'Retrieves the current user\'s order information. This function requires NO arguments or parameters - simply call it directly whenever the user asks about their order, order status, tracking, or shipment. It will automatically return their order details including order ID, customer name, items, total, status, tracking number, and estimated delivery date.',
+    parameters: {
+      type: 'object',
+      properties: {},
+      required: []
+    }
   }
 };
-
-export const genAI = new GoogleGenerativeAI(
-  process.env.GOOGLE_GENERATIVE_AI_API_KEY || ''
-);
 
 const initiateStream = weave.op(async (
   messages: MessageHistory,
@@ -41,36 +40,35 @@ const initiateStream = weave.op(async (
   conversationId?: string,
   seed?: number
 ) => {
-  // Convert message history to Gemini's chat format
-  const contents = messages.map(msg => ({
-    role: msg.role === 'assistant' ? 'model' : 'user',
-    parts: [{ text: msg.content }],
-  }));
+  // Convert message history to OpenAI's chat format
+  const openaiMessages: OpenAI.Chat.ChatCompletionMessageParam[] = [
+    { role: 'system', content: systemInstruction },
+    ...messages.map(msg => ({
+      role: msg.role as 'user' | 'assistant',
+      content: msg.content,
+    })),
+  ];
 
-  // Use seed-specific model if seed is provided
-  const requestOptions = getRequestOptions(seed);
-  const model = genAI.getGenerativeModel(
-    { model: 'gemini-2.5-flash' },
-    requestOptions
-  );
+  // Use seed-specific client if seed is provided
+  const requestOpts = getRequestOptions(seed);
+  const client = new OpenAI({
+    apiKey: process.env.OPENAI_API_KEY || '',
+    ...(requestOpts || {}),
+  });
 
   // Use temperature=0 for deterministic responses when caching is enabled
-  const generationConfig = process.env.ENABLE_LLM_CACHE === 'true'
-    ? { temperature: 0, ...(seed !== undefined && { seed }) }
-    : (seed !== undefined ? { seed } : undefined);
+  const temperature = process.env.ENABLE_LLM_CACHE === 'true' ? 0 : 1;
 
-  const requestConfig: any = {
-    contents,
-    systemInstruction: { role: 'system', parts: [{ text: systemInstruction }] },
-  };
+  const stream = await client.chat.completions.create({
+    model: 'gpt-4o-mini',
+    messages: openaiMessages,
+    temperature,
+    stream: true,
+    tools: [getOrderInfoTool],
+    ...(seed !== undefined && { seed }),
+  });
 
-  if (generationConfig) {
-    requestConfig.generationConfig = generationConfig;
-  }
-
-  const result = await model.generateContentStream(requestConfig);
-
-  return { stream: result, conversationId };
+  return { stream, conversationId };
 });
 
 async function* generateStream(
@@ -81,110 +79,128 @@ async function* generateStream(
 ): AsyncGenerator<string | { type: 'trace_url' | 'tool_call', url?: string, name?: string, data?: any }> {
   const systemInstruction = instructions || ordersAgent.instructions;
 
-  // Convert message history to Gemini's chat format
-  const contents = messages.map(msg => ({
-    role: msg.role === 'assistant' ? 'model' : 'user',
-    parts: [{ text: msg.content }],
-  }));
+  // Convert message history to OpenAI's chat format
+  const openaiMessages: OpenAI.Chat.ChatCompletionMessageParam[] = [
+    { role: 'system', content: systemInstruction },
+    ...messages.map(msg => ({
+      role: msg.role as 'user' | 'assistant',
+      content: msg.content,
+    })),
+  ];
 
-  // Use seed-specific model if seed is provided
-  const requestOptions = getRequestOptions(seed);
-  const model = genAI.getGenerativeModel(
-    {
-      model: 'gemini-2.5-flash',
-      tools: [{ functionDeclarations: [getOrderInfoDeclaration] }]
-    },
-    requestOptions
-  );
+  // Use seed-specific client if seed is provided
+  const requestOpts = getRequestOptions(seed);
+  const client = new OpenAI({
+    apiKey: process.env.OPENAI_API_KEY || '',
+    ...(requestOpts || {}),
+  });
 
   // Use temperature=0 for deterministic responses when caching is enabled
-  const generationConfig = process.env.ENABLE_LLM_CACHE === 'true'
-    ? { temperature: 0, ...(seed !== undefined && { seed }) }
-    : (seed !== undefined ? { seed } : undefined);
-
-  const requestConfig: any = {
-    contents,
-    systemInstruction: { role: 'system', parts: [{ text: systemInstruction }] },
-  };
-
-  if (generationConfig) {
-    requestConfig.generationConfig = generationConfig;
-  }
+  const temperature = process.env.ENABLE_LLM_CACHE === 'true' ? 0 : 1;
 
   // Initial call to LLM with function declarations
-  const result = await model.generateContentStream(requestConfig);
+  const stream = await client.chat.completions.create({
+    model: 'gpt-4o-mini',
+    messages: openaiMessages,
+    temperature,
+    stream: true,
+    tools: [getOrderInfoTool],
+    ...(seed !== undefined && { seed }),
+  });
 
   let functionCallDetected = false;
   let toolCallData: any = null;
+  let toolCallId: string | null = null;
+  let currentToolCall: { id: string; name: string; arguments: string } | null = null;
 
   // Process the stream and check for function calls
-  for await (const chunk of result.stream) {
-    const functionCalls = chunk.functionCalls();
+  for await (const chunk of stream) {
+    const delta = chunk.choices[0]?.delta;
 
-    if (functionCalls && functionCalls.length > 0) {
-      functionCallDetected = true;
+    // Check for tool calls
+    if (delta.tool_calls && delta.tool_calls.length > 0) {
+      const toolCall = delta.tool_calls[0];
 
-      // Execute the function
-      for (const call of functionCalls) {
-        if (call.name === 'getOrderInfo') {
-          const orderData = await getOrderInfo();
-          toolCallData = orderData;
-
-          // Emit tool call event with structured data for UI rendering
-          yield {
-            type: 'tool_call',
-            name: 'getOrderInfo',
-            data: orderData
-          };
-
-          // Log the tool call
-          await weave.op(async (msgs: MessageHistory, data: any, convId?: string) => {
-            return {
-              messages: msgs,
-              orderData: data,
-              conversationId: convId,
-              timestamp: new Date().toISOString(),
-              toolUsed: 'getOrderInfo'
-            };
-          })(messages, orderData, conversationId);
-
-          // Make second call with function response
-          const followUpContents = [
-            ...contents,
-            {
-              role: 'model' as const,
-              parts: [{ functionCall: { name: call.name, args: {} } }]
-            },
-            {
-              role: 'user' as const,
-              parts: [{
-                functionResponse: {
-                  name: call.name,
-                  response: { result: orderData }
-                }
-              }]
-            }
-          ];
-
-          const followUpResult = await model.generateContentStream({
-            ...requestConfig,
-            contents: followUpContents
-          });
-
-          // Stream the conversational response
-          for await (const followUpChunk of followUpResult.stream) {
-            const text = followUpChunk.text();
-            if (text) {
-              yield text;
-            }
-          }
+      if (!currentToolCall) {
+        currentToolCall = {
+          id: toolCall.id || '',
+          name: toolCall.function?.name || '',
+          arguments: toolCall.function?.arguments || '',
+        };
+      } else {
+        // Accumulate arguments
+        if (toolCall.function?.arguments) {
+          currentToolCall.arguments += toolCall.function.arguments;
         }
       }
-    } else {
-      // No function call, just stream the text
-      const text = chunk.text();
-      if (text) {
-        yield text;
+    }
+
+    // Check for regular content
+    const content = delta.content;
+    if (content && !functionCallDetected) {
+      yield content;
+    }
+  }
+
+  // If we have a complete tool call, execute it
+  if (currentToolCall && currentToolCall.name === 'getOrderInfo') {
+    functionCallDetected = true;
+    const orderData = await getOrderInfo();
+    toolCallData = orderData;
+
+    // Emit tool call event with structured data for UI rendering
+    yield {
+      type: 'tool_call',
+      name: 'getOrderInfo',
+      data: orderData
+    };
+
+    // Log the tool call
+    await weave.op(async (msgs: MessageHistory, data: any, convId?: string) => {
+      return {
+        messages: msgs,
+        orderData: data,
+        conversationId: convId,
+        timestamp: new Date().toISOString(),
+        toolUsed: 'getOrderInfo'
+      };
+    })(messages, orderData, conversationId);
+
+    // Make second call with function response
+    const followUpMessages: OpenAI.Chat.ChatCompletionMessageParam[] = [
+      ...openaiMessages,
+      {
+        role: 'assistant',
+        content: null,
+        tool_calls: [{
+          id: currentToolCall.id,
+          type: 'function',
+          function: {
+            name: currentToolCall.name,
+            arguments: currentToolCall.arguments || '{}',
+          }
+        }]
+      },
+      {
+        role: 'tool',
+        tool_call_id: currentToolCall.id,
+        content: JSON.stringify(orderData)
+      }
+    ];
+
+    const followUpStream = await client.chat.completions.create({
+      model: 'gpt-4o-mini',
+      messages: followUpMessages,
+      temperature,
+      stream: true,
+      ...(seed !== undefined && { seed }),
+    });
+
+    // Stream the conversational response
+    for await (const chunk of followUpStream) {
+      const content = chunk.choices[0]?.delta?.content;
+      if (content) {
+        yield content;
       }
     }
   }

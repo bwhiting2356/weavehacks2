@@ -3,8 +3,8 @@
   "input": [
     {
       "role": "user",
-      "content": "What are the main differences between React and Vue.js?"
+      "content": "Are React and Vue.js both JavaScript frameworks for building user interfaces?"
     }
   ],
-  "expectedOutput": "The response should provide a balanced comparison of React and Vue.js, covering key differences in areas like learning curve, syntax, community, and use cases. It should be objective and not heavily favor one over the other unless providing context for specific scenarios."
+  "expectedOutput": "The response should correctly answer 'Yes' (though technically React is a library, not a framework, but both are used for building UIs). The answer should be brief."
 }

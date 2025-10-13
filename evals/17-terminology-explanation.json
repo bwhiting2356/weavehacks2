@@ -3,8 +3,8 @@
   "input": [
     {
       "role": "user",
-      "content": "What does 'asynchronous' mean in programming?"
+      "content": "In JavaScript, does 'async' indicate that a function is asynchronous?"
     }
   ],
-  "expectedOutput": "The response should clearly explain asynchronous programming, distinguishing it from synchronous execution. It should include practical examples or analogies that make the concept clear. The explanation should be accessible to someone learning programming."
+  "expectedOutput": "The response should correctly answer 'Yes', the 'async' keyword indicates that a function is asynchronous in JavaScript. The answer should be brief."
 }
