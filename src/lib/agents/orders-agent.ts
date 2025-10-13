@@ -43,10 +43,7 @@ const initiateStream = weave.op(async (
   // Convert message history to OpenAI's chat format
   const openaiMessages: OpenAI.Chat.ChatCompletionMessageParam[] = [
     { role: 'system', content: systemInstruction },
-    ...messages.map(msg => ({
-      role: msg.role as 'user' | 'assistant',
-      content: msg.content,
-    })),
+    ...messages,
   ];
 
   // Use seed-specific client if seed is provided
@@ -82,10 +79,7 @@ async function* generateStream(
   // Convert message history to OpenAI's chat format
   const openaiMessages: OpenAI.Chat.ChatCompletionMessageParam[] = [
     { role: 'system', content: systemInstruction },
-    ...messages.map(msg => ({
-      role: msg.role as 'user' | 'assistant',
-      content: msg.content,
-    })),
+    ...messages,
   ];
 
   // Use seed-specific client if seed is provided

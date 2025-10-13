@@ -47,10 +47,7 @@ const initiateStream = weave.op(async (messages: MessageHistory, systemInstructi
   // Convert message history to OpenAI's chat format
   const openaiMessages: OpenAI.Chat.ChatCompletionMessageParam[] = [
     { role: 'system', content: systemInstruction },
-    ...messages.map(msg => ({
-      role: msg.role as 'user' | 'assistant',
-      content: msg.content,
-    })),
+    ...messages,
   ];
 
   // Use seed-specific client if seed is provided for cache differentiation
