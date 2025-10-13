@@ -251,23 +251,6 @@ export default function Evals({ branch }: EvalsProps) {
                     </div>
                   </div>
 
-                  {/* Test Scenario - Read-only Display */}
-                  {evalItem.scenario && scenarios.length > 0 && (
-                    <div className="border-b border-gray-300 dark:border-gray-700 pb-4">
-                      <label className="text-xs font-medium text-gray-700 dark:text-gray-300 mr-2">
-                        Test Scenario:
-                      </label>
-                      <input
-                        type="text"
-                        value={scenarios.find(s => s.key === evalItem.scenario)?.name || evalItem.scenario}
-                        readOnly
-                        className="text-sm px-2 py-1 border border-gray-300 dark:border-gray-600 rounded bg-gray-100 dark:bg-gray-800 text-gray-900 dark:text-gray-100 cursor-default w-auto"
-                        title={scenarios.find(s => s.key === evalItem.scenario)?.description}
-                        size={scenarios.find(s => s.key === evalItem.scenario)?.name?.length || evalItem.scenario?.length || 20}
-                      />
-                    </div>
-                  )}
-
                   {/* First Row: Input & Expected Output */}
                   <div className="grid grid-cols-3 gap-6">
                     {/* Input */}
@@ -275,6 +258,25 @@ export default function Evals({ branch }: EvalsProps) {
                       <h4 className="text-sm font-semibold text-gray-700 dark:text-gray-300 mb-2">
                         Input:
                       </h4>
+                      {/* Test Scenario - Inline Display */}
+                      {evalItem.scenario && scenarios.length > 0 && (
+                        <>
+                          <div className="flex items-center gap-2 mb-2">
+                            <label className="text-xs font-medium text-gray-700 dark:text-gray-300">
+                              Test Scenario:
+                            </label>
+                            <input
+                              type="text"
+                              value={scenarios.find(s => s.key === evalItem.scenario)?.name || evalItem.scenario}
+                              readOnly
+                              className="text-sm px-2 py-1 border border-gray-300 dark:border-gray-600 rounded bg-gray-100 dark:bg-gray-800 text-gray-900 dark:text-gray-100 cursor-default w-auto"
+                              title={scenarios.find(s => s.key === evalItem.scenario)?.description}
+                              size={scenarios.find(s => s.key === evalItem.scenario)?.name?.length || evalItem.scenario?.length || 20}
+                            />
+                          </div>
+                          <hr className="border-t border-gray-300 dark:border-gray-600 mb-4" />
+                        </>
+                      )}
                       <div className="space-y-4">
                         {evalItem.input.map((msg, idx) => (
                           <MessageBubble
@@ -311,7 +313,7 @@ export default function Evals({ branch }: EvalsProps) {
                         <div className="flex items-center justify-between bg-gray-100 dark:bg-gray-800 border-b-2 border-gray-300 dark:border-gray-600 px-4 py-3">
                           <div className="flex items-center gap-2">
                             <span className="text-sm text-gray-700 dark:text-gray-300">
-                              Seed: <span className="font-mono font-semibold">{result.trials[selectedTrialIndex[evalItem.name] ?? 0].seed}</span>
+                              Trial: <span className="font-mono font-semibold">{result.trials[selectedTrialIndex[evalItem.name] ?? 0].seed}</span>
                             </span>
                             {result.trials[selectedTrialIndex[evalItem.name] ?? 0].passed ? (
                               <span className="px-2 py-0.5 text-xs font-semibold rounded-full bg-green-100 dark:bg-green-900/30 text-green-800 dark:text-green-200">
@@ -326,7 +328,7 @@ export default function Evals({ branch }: EvalsProps) {
 
                           <div className="flex items-center gap-2">
                             <span className="text-sm text-gray-600 dark:text-gray-400">
-                              Trial {((selectedTrialIndex[evalItem.name] ?? 0) + 1)} of {result.trials.length}
+                              {((selectedTrialIndex[evalItem.name] ?? 0) + 1)} of {result.trials.length}
                             </span>
                             <div className="flex border border-gray-300 dark:border-gray-600 rounded-md overflow-hidden">
                               <button
