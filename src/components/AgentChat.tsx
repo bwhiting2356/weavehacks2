@@ -15,10 +15,18 @@ interface Message {
   };
 }
 
+interface Scenario {
+  key: string;
+  name: string;
+  description: string;
+}
+
 export default function AgentChat() {
   const [messages, setMessages] = useState<Message[]>([]);
   const [input, setInput] = useState('');
   const [isLoading, setIsLoading] = useState(false);
+  const [scenarios, setScenarios] = useState<Scenario[]>([]);
+  const [selectedScenario, setSelectedScenario] = useState('default');
   const messagesEndRef = useRef<HTMLDivElement>(null);
   const inputRef = useRef<HTMLInputElement>(null);
 
@@ -33,6 +41,22 @@ export default function AgentChat() {
   useEffect(() => {
     inputRef.current?.focus();
   }, [isLoading]);
+
+  useEffect(() => {
+    // Fetch available scenarios on mount
+    const fetchScenarios = async () => {
+      try {
+        const response = await fetch('/api/scenarios');
+        const data = await response.json();
+        if (data.scenarios) {
+          setScenarios(data.scenarios);
+        }
+      } catch (error) {
+        console.error('Failed to fetch scenarios:', error);
+      }
+    };
+    fetchScenarios();
+  }, []);
 
   const copyToClipboard = async (text: string) => {
     try {
@@ -74,6 +98,7 @@ export default function AgentChat() {
         body: JSON.stringify({
           message: input,
           conversationId: crypto.randomUUID(),
+          scenario: selectedScenario,
         }),
       });
 
@@ -160,6 +185,27 @@ export default function AgentChat() {
 
   return (
     <div className="flex flex-col h-[600px] w-full border border-gray-300 rounded-lg overflow-hidden bg-white dark:bg-gray-900">
+      {/* Scenario selector */}
+      {scenarios.length > 0 && (
+        <div className="border-b border-gray-300 dark:border-gray-700 p-3 bg-gray-50 dark:bg-gray-800">
+          <label htmlFor="scenario-select" className="text-xs font-medium text-gray-700 dark:text-gray-300 mr-2">
+            Test Scenario:
+          </label>
+          <select
+            id="scenario-select"
+            value={selectedScenario}
+            onChange={(e) => setSelectedScenario(e.target.value)}
+            className="text-sm px-2 py-1 border border-gray-300 dark:border-gray-600 rounded bg-white dark:bg-gray-700 text-gray-900 dark:text-gray-100"
+            disabled={isLoading}
+          >
+            {scenarios.map((scenario) => (
+              <option key={scenario.key} value={scenario.key} title={scenario.description}>
+                {scenario.name}
+              </option>
+            ))}
+          </select>
+        </div>
+      )}
       {/* Messages container */}
       <div className="flex-1 overflow-y-auto p-4 space-y-4">
         {messages.length === 0 && (

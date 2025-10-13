@@ -84,7 +84,7 @@ const initiateStream = weave.op(async (messages: MessageHistory, systemInstructi
   return { stream: result, conversationId };
 });
 
-async function* generateStream(messages: MessageHistory, instructions?: string, conversationId?: string, seed?: number): AsyncGenerator<string | { type: 'trace_url' | 'tool_call', url?: string, name?: string, data?: any }> {
+async function* generateStream(messages: MessageHistory, instructions?: string, conversationId?: string, seed?: number, scenario?: string): AsyncGenerator<string | { type: 'trace_url' | 'tool_call', url?: string, name?: string, data?: any }> {
   const systemInstruction = instructions || exampleAgent.instructions;
 
   // Check if this is an orders-related query and delegate to orders agent
@@ -95,7 +95,7 @@ async function* generateStream(messages: MessageHistory, instructions?: string, 
     // Delegate to orders agent if query is about orders
     if (query.includes('order') || query.includes('ord-') || query.includes('tracking') || query.includes('shipment')) {
       // Delegate to orders agent (no user-facing message)
-      const ordersStream = ordersAgent.generateStream(messages, undefined, conversationId, seed);
+      const ordersStream = ordersAgent.generateStream(messages, undefined, conversationId, seed, scenario);
 
       // Forward all output from orders agent
       for await (const chunk of ordersStream) {

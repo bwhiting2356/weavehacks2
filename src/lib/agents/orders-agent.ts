@@ -2,22 +2,62 @@ import { GoogleGenerativeAI, SchemaType } from '@google/generative-ai';
 import * as weave from 'weave';
 import type { MessageHistory } from '../types/messages';
 import { getRequestOptions } from './example-agent';
+import { readFileSync } from 'fs';
+import { join } from 'path';
 
-// Hard-coded single order response
-const MOCK_ORDER = {
-  orderId: 'ORD-12345',
-  customer: 'John Doe',
-  items: ['Premium Widget', 'Accessory Pack'],
-  total: 199.99,
-  status: 'shipped',
-  orderDate: '2025-10-10',
-  trackingNumber: 'TRK987654321',
-  estimatedDelivery: '2025-10-15'
-};
+// Load mock scenarios from JSON file
+let scenarios: Record<string, any> = {};
+try {
+  const scenariosPath = join(process.cwd(), 'mocks', 'scenarios.json');
+  scenarios = JSON.parse(readFileSync(scenariosPath, 'utf-8'));
+} catch (error) {
+  console.error('Failed to load mock scenarios:', error);
+  // Fallback to hard-coded default
+  scenarios = {
+    default: {
+      name: 'Default - Shipped Order',
+      description: 'Standard order that has been shipped',
+      orders: {
+        orderId: 'ORD-12345',
+        customer: 'John Doe',
+        items: ['Premium Widget', 'Accessory Pack'],
+        total: 199.99,
+        status: 'shipped',
+        orderDate: '2025-10-10',
+        trackingNumber: 'TRK987654321',
+        estimatedDelivery: '2025-10-15'
+      }
+    }
+  };
+}
 
-// Orders tool - returns single hard-coded order
-export const getOrderInfo = weave.op(async (): Promise<typeof MOCK_ORDER> => {
-  return MOCK_ORDER;
+// Current scenario context (set via setScenario)
+let currentScenario = 'default';
+
+// Function to set the active scenario
+export function setScenario(scenarioKey: string) {
+  if (scenarios[scenarioKey]) {
+    currentScenario = scenarioKey;
+    console.log(`[Orders Agent] Scenario set to: ${scenarioKey} - ${scenarios[scenarioKey].name}`);
+  } else {
+    console.warn(`[Orders Agent] Scenario '${scenarioKey}' not found, using default`);
+    currentScenario = 'default';
+  }
+}
+
+// Function to get available scenarios
+export function getAvailableScenarios() {
+  return Object.entries(scenarios).map(([key, value]) => ({
+    key,
+    name: value.name,
+    description: value.description
+  }));
+}
+
+// Orders tool - returns order based on current scenario
+export const getOrderInfo = weave.op(async (): Promise<any> => {
+  const scenario = scenarios[currentScenario] || scenarios.default;
+  return scenario.orders;
 });
 
 // Define function declaration for Gemini
@@ -77,8 +117,13 @@ async function* generateStream(
   messages: MessageHistory,
   instructions?: string,
   conversationId?: string,
-  seed?: number
+  seed?: number,
+  scenario?: string
 ): AsyncGenerator<string | { type: 'trace_url' | 'tool_call', url?: string, name?: string, data?: any }> {
+  // Set scenario if provided
+  if (scenario) {
+    setScenario(scenario);
+  }
   const systemInstruction = instructions || ordersAgent.instructions;
 
   // Convert message history to Gemini's chat format

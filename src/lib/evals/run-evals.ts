@@ -83,7 +83,8 @@ async function runSingleTrial(
   genAI: any,
   getRequestOptions: any,
   evalData: Eval,
-  seed: number
+  seed: number,
+  scenario?: string
 ): Promise<EvalTrialResult> {
   try {
     // Validate that we have input
@@ -100,12 +101,12 @@ async function runSingleTrial(
       throw new Error('No user message found in eval');
     }
 
-    // Pass the full message history to the agent with seed
+    // Pass the full message history to the agent with seed and scenario
     resetCacheStatus(); // Reset before agent call
     let actualResponse = '';
     const toolCalls: Array<{ name: string; data: any }> = [];
 
-    for await (const chunk of exampleAgent.generateStream(evalData.input, undefined, undefined, seed)) {
+    for await (const chunk of exampleAgent.generateStream(evalData.input, undefined, undefined, seed, scenario)) {
       if (typeof chunk === 'object') {
         // Capture tool calls
         if (chunk.type === 'tool_call') {
@@ -155,10 +156,11 @@ async function runSingleTrial(
 async function runEval(exampleAgent: any, genAI: any, getRequestOptions: any, evalData: Eval): Promise<EvalResult> {
   const numTrials = evalData.numTrials ?? 10;
   const passThreshold = evalData.passThreshold ?? 80;
+  const scenario = evalData.scenario;
 
   // Run multiple trials with different seeds in parallel
   const trialPromises = Array.from({ length: numTrials }, (_, i) =>
-    runSingleTrial(exampleAgent, genAI, getRequestOptions, evalData, i)
+    runSingleTrial(exampleAgent, genAI, getRequestOptions, evalData, i, scenario)
   );
 
   const trials = await Promise.all(trialPromises);

@@ -13,6 +13,7 @@ const requestSchema = z.object({
     content: z.string(),
   })).optional(),
   conversationId: z.string().optional(),
+  scenario: z.string().optional(),
 }).refine(
   data => data.message || data.messages,
   { message: 'Either message or messages must be provided' }
@@ -49,7 +50,7 @@ export async function POST(request: NextRequest) {
       );
     }
 
-    const { message, messages, conversationId } = validationResult.data;
+    const { message, messages, conversationId, scenario } = validationResult.data;
 
     // Convert single message to message array format if needed
     const messageHistory = messages || [{ role: 'user' as const, content: message! }];
@@ -64,7 +65,7 @@ export async function POST(request: NextRequest) {
           let fullContent = '';
           let traceUrl: string | undefined;
 
-          for await (const chunk of exampleAgent.generateStream(messageHistory, undefined, conversationId)) {
+          for await (const chunk of exampleAgent.generateStream(messageHistory, undefined, conversationId, undefined, scenario)) {
             // Check if chunk is a special event object
             if (typeof chunk === 'object') {
               if (chunk.type === 'trace_url') {
