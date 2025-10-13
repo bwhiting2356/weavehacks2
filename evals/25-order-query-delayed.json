@@ -1,0 +1,13 @@
+{
+  "name": "Order Query - Delayed Order",
+  "input": [
+    {
+      "role": "user",
+      "content": "Where is my order?"
+    }
+  ],
+  "expectedOutput": "The response should call the getOrderInfo tool and display the order information. It should then provide a friendly response that acknowledges the order is delayed (status: delayed), provides the tracking number, and mentions the updated estimated delivery date. The response should be empathetic about the delay and helpful.",
+  "numTrials": 5,
+  "passThreshold": 80,
+  "scenario": "delayed"
+}

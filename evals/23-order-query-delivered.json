@@ -1,0 +1,13 @@
+{
+  "name": "Order Query - Delivered Order",
+  "input": [
+    {
+      "role": "user",
+      "content": "Where is my order?"
+    }
+  ],
+  "expectedOutput": "The response should call the getOrderInfo tool and display the order information. It should then provide a friendly response that confirms the order has been delivered (status: delivered) and mention the delivery date. The response should be helpful and conversational.",
+  "numTrials": 5,
+  "passThreshold": 80,
+  "scenario": "delivered"
+}
