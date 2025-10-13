@@ -177,6 +177,7 @@ async function runEval(exampleAgent: any, openai: any, getRequestOptions: any, e
     expectedOutput: evalData.expectedOutput,
     trials,
     passRate,
+    scenario,
   };
 }
 
@@ -195,7 +196,8 @@ async function main() {
   for (const evalData of evals) {
     const numTrials = evalData.numTrials ?? 10;
     const passThreshold = evalData.passThreshold ?? 80;
-    console.log(`Running: ${evalData.name} (${numTrials} trials, ${passThreshold}% pass threshold)...`);
+    const scenarioInfo = evalData.scenario ? ` [scenario: ${evalData.scenario}]` : '';
+    console.log(`Running: ${evalData.name}${scenarioInfo} (${numTrials} trials, ${passThreshold}% pass threshold)...`);
 
     const result = await runEval(exampleAgent, openai, getRequestOptions, evalData);
     results.push(result);

@@ -33,4 +33,5 @@ export interface EvalResult {
   expectedOutput: string;
   trials: EvalTrialResult[];
   passRate: number;
+  scenario?: string;
 }
