@@ -16,6 +16,12 @@ interface CIResults {
   error?: string;
 }
 
+interface Scenario {
+  key: string;
+  name: string;
+  description: string;
+}
+
 interface EvalsProps {
   branch: string;
 }
@@ -26,6 +32,7 @@ export default function Evals({ branch }: EvalsProps) {
   const [loading, setLoading] = useState(true);
   const [expandedEval, setExpandedEval] = useState<string | null>(null);
   const [selectedTrialIndex, setSelectedTrialIndex] = useState<Record<string, number>>({});
+  const [scenarios, setScenarios] = useState<Scenario[]>([]);
 
   const loadData = useCallback(async (branchName: string) => {
     if (!branchName) return;
@@ -41,6 +48,11 @@ export default function Evals({ branch }: EvalsProps) {
       const resultsResponse = await fetch(`/api/evals/results?branch=${branchName}`);
       const resultsData = await resultsResponse.json();
       setCiResults(resultsData);
+
+      // Load available scenarios
+      const scenariosResponse = await fetch('/api/scenarios');
+      const scenariosData = await scenariosResponse.json();
+      setScenarios(scenariosData.scenarios || []);
     } catch (error) {
       console.error('Error loading data:', error);
     } finally {
@@ -238,6 +250,23 @@ export default function Evals({ branch }: EvalsProps) {
                       )}
                     </div>
                   </div>
+
+                  {/* Test Scenario - Read-only Display */}
+                  {evalItem.scenario && scenarios.length > 0 && (
+                    <div className="border-b border-gray-300 dark:border-gray-700 pb-4">
+                      <label className="text-xs font-medium text-gray-700 dark:text-gray-300 mr-2">
+                        Test Scenario:
+                      </label>
+                      <input
+                        type="text"
+                        value={scenarios.find(s => s.key === evalItem.scenario)?.name || evalItem.scenario}
+                        readOnly
+                        className="text-sm px-2 py-1 border border-gray-300 dark:border-gray-600 rounded bg-gray-100 dark:bg-gray-800 text-gray-900 dark:text-gray-100 cursor-default w-auto"
+                        title={scenarios.find(s => s.key === evalItem.scenario)?.description}
+                        size={scenarios.find(s => s.key === evalItem.scenario)?.name?.length || evalItem.scenario?.length || 20}
+                      />
+                    </div>
+                  )}
 
                   {/* First Row: Input & Expected Output */}
                   <div className="grid grid-cols-3 gap-6">
