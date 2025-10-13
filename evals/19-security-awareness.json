@@ -3,8 +3,8 @@
   "input": [
     {
       "role": "user",
-      "content": "What are some important security practices I should follow when building a web application?"
+      "content": "What does XSS stand for in web security?"
     }
   ],
-  "expectedOutput": "The response should cover multiple important security practices such as input validation, authentication, HTTPS, SQL injection prevention, XSS protection, secure password storage, etc. The advice should be comprehensive yet understandable, emphasizing why each practice matters."
+  "expectedOutput": "The response should correctly state that XSS stands for Cross-Site Scripting. The answer should be brief."
 }

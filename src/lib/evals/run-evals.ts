@@ -23,17 +23,18 @@ async function loadEvals(): Promise<Eval[]> {
 }
 
 async function judgeResponse(
-  genAI: any,
+  openai: any,
   getRequestOptions: any,
   userMessage: string,
   actualResponse: string,
   expectedOutput: string,
   seed?: number
 ): Promise<{ passed: boolean; reasoning: string; judgeCacheStatus: 'HIT' | 'MISS' | 'DISABLED' }> {
-  const judgeModel = genAI.getGenerativeModel(
-    { model: 'gemini-2.5-pro' },
-    getRequestOptions(seed) // Use Helicone proxy for judge with seed
-  );
+  const requestOpts = getRequestOptions(seed);
+  const judgeClient = new (await import('openai')).default({
+    apiKey: process.env.OPENAI_API_KEY || '',
+    ...(requestOpts || {}),
+  });
 
   const prompt = `You are an expert evaluator judging the quality of an AI assistant's response.
 
@@ -52,17 +53,17 @@ Respond in the following JSON format:
 }`;
 
   // Use temperature=0 for deterministic judge responses when caching is enabled
-  const generationConfig = process.env.ENABLE_LLM_CACHE === 'true'
-    ? { temperature: 0 }
-    : undefined;
+  const temperature = process.env.ENABLE_LLM_CACHE === 'true' ? 0 : 1;
 
   resetCacheStatus(); // Reset before making the call
-  const result = await judgeModel.generateContent(
-    prompt,
-    ...(generationConfig ? [{ generationConfig }] : [])
-  );
+  const result = await judgeClient.chat.completions.create({
+    model: 'gpt-4o',
+    messages: [{ role: 'user', content: prompt }],
+    temperature,
+    ...(seed !== undefined && { seed }),
+  });
   const judgeCacheStatus = getLastCacheStatus(); // Capture cache status
-  const responseText = result.response.text();
+  const responseText = result.choices[0]?.message?.content || '';
 
   // Extract JSON from the response
   const jsonMatch = responseText.match(/\{[\s\S]*\}/);
@@ -80,7 +81,7 @@ Respond in the following JSON format:
 
 async function runSingleTrial(
   exampleAgent: any,
-  genAI: any,
+  openai: any,
   getRequestOptions: any,
   evalData: Eval,
   seed: number,
@@ -125,7 +126,7 @@ async function runSingleTrial(
 
     // Use LLM as judge to evaluate the response
     const judgment = await judgeResponse(
-      genAI,
+      openai,
       getRequestOptions,
       lastUserMessage.content,
       actualResponse.trim(),
@@ -153,14 +154,14 @@ async function runSingleTrial(
   }
 }
 
-async function runEval(exampleAgent: any, genAI: any, getRequestOptions: any, evalData: Eval): Promise<EvalResult> {
+async function runEval(exampleAgent: any, openai: any, getRequestOptions: any, evalData: Eval): Promise<EvalResult> {
   const numTrials = evalData.numTrials ?? 10;
   const passThreshold = evalData.passThreshold ?? 80;
   const scenario = evalData.scenario;
 
   // Run multiple trials with different seeds in parallel
   const trialPromises = Array.from({ length: numTrials }, (_, i) =>
-    runSingleTrial(exampleAgent, genAI, getRequestOptions, evalData, i, scenario)
+    runSingleTrial(exampleAgent, openai, getRequestOptions, evalData, i, scenario)
   );
 
   const trials = await Promise.all(trialPromises);
@@ -183,7 +184,7 @@ async function main() {
   console.log('🧪 Running evals...\n');
 
   // Import agent after env is loaded
-  const { exampleAgent, genAI, getRequestOptions } = await import('../agents/example-agent');
+  const { exampleAgent, openai, getRequestOptions } = await import('../agents/example-agent');
 
   // Load all eval files
   const evals = await loadEvals();
@@ -196,7 +197,7 @@ async function main() {
     const passThreshold = evalData.passThreshold ?? 80;
     console.log(`Running: ${evalData.name} (${numTrials} trials, ${passThreshold}% pass threshold)...`);
 
-    const result = await runEval(exampleAgent, genAI, getRequestOptions, evalData);
+    const result = await runEval(exampleAgent, openai, getRequestOptions, evalData);
     results.push(result);
 
     console.log(result.passed ? '✅ PASSED' : '❌ FAILED');

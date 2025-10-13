@@ -3,8 +3,8 @@
   "input": [
     {
       "role": "user",
-      "content": "My website isn't loading. What should I check first?"
+      "content": "What port does HTTP use by default?"
     }
   ],
-  "expectedOutput": "The response should provide a systematic troubleshooting approach, starting with the most common issues like internet connectivity, server status, DNS issues, browser cache, etc. Steps should be ordered from simplest to most complex. The tone should be helpful and methodical."
+  "expectedOutput": "The response should correctly answer that HTTP uses port 80 by default. The answer should be brief."
 }

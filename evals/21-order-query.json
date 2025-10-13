@@ -3,10 +3,10 @@
   "input": [
     {
       "role": "user",
-      "content": "Where is my order?"
+      "content": "What HTTP method is used to retrieve data?"
     }
   ],
-  "expectedOutput": "The response should call the getOrderInfo tool and display the order information. It should then provide a friendly response that mentions the order status (shipped), tracking number, and estimated delivery date. The response should be helpful and conversational.",
+  "expectedOutput": "The response should correctly identify 'GET' as the HTTP method used to retrieve data. The answer should be brief.",
   "numTrials": 5,
   "passThreshold": 80,
   "scenario": "default"

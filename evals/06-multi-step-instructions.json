@@ -3,8 +3,8 @@
   "input": [
     {
       "role": "user",
-      "content": "How do I set up a new Git repository and push my code to GitHub?"
+      "content": "What Git command adds files to the staging area?"
     }
   ],
-  "expectedOutput": "The response should provide clear, sequential steps for creating a Git repository and pushing to GitHub. Steps should be numbered or clearly delineated. The response should include necessary commands and be suitable for someone with basic command line knowledge."
+  "expectedOutput": "The response should correctly state that 'git add' is the command that adds files to the staging area. The answer should be brief."
 }
