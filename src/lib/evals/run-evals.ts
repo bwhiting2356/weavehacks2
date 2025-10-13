@@ -28,6 +28,7 @@ async function judgeResponse(
   userMessage: string,
   actualResponse: string,
   expectedOutput: string,
+  toolCalls?: Array<{ name: string; data: any }>,
   seed?: number
 ): Promise<{ passed: boolean; reasoning: string; judgeCacheStatus: 'HIT' | 'MISS' | 'DISABLED' }> {
   const requestOpts = getRequestOptions(seed);
@@ -36,11 +37,16 @@ async function judgeResponse(
     ...(requestOpts || {}),
   });
 
+  const toolCallsInfo = toolCalls && toolCalls.length > 0
+    ? `\n\nTool calls made:\n${toolCalls.map(tc => `- ${tc.name}${tc.data ? `\n  Data returned: ${JSON.stringify(tc.data, null, 2)}` : ''}`).join('\n')}`
+    : '\n\nNo tool calls were made.';
+
   const prompt = `You are an expert evaluator judging the quality of an AI assistant's response.
 
 User's message: "${userMessage}"
 
 AI's response: "${actualResponse}"
+${toolCallsInfo}
 
 Expected output: ${expectedOutput}
 
@@ -131,6 +137,7 @@ async function runSingleTrial(
       lastUserMessage.content,
       actualResponse.trim(),
       evalData.expectedOutput,
+      toolCalls,
       seed
     );
 
