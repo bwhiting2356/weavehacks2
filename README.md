@@ -22,3 +22,5 @@ A first step toward automating AI engineering work for the agentic application l
    * Linear tickets **trigger Claude Code** to open a sandbox and create a PR  
    * Vercel **auto-deploys** each PR branch  
    * PMs and QA engineers **can test** the deployed branch and review its eval results  
+
+<img width="1198" height="753" alt="Screenshot 2025-10-13 at 5 54 33 PM" src="https://github.com/user-attachments/assets/3291f5f2-b5ae-4ec3-80f2-b5c8b3402f79" />
