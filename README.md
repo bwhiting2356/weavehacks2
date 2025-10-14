@@ -2,7 +2,7 @@
 
 Live Demo: https://weavehacks-three.vercel.app/
 
-A first step toward automating AI engineering work for the agentic application layer.
+Automating AI engineering work for the agentic application layer within traditional software discipline.
 
 ## Overview
 
