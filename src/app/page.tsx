@@ -45,14 +45,14 @@ function HomeContent() {
     <main className="flex min-h-screen flex-col items-center p-8">
       <div className="z-10 w-full max-w-5xl">
         {/* Tab Navigation with Branch Info */}
-        <div className="flex items-center justify-between border-b border-gray-300 dark:border-gray-700 mb-6">
+        <div className="flex items-center justify-between border-b border-gray-300 mb-6">
           <div className="flex">
             <button
               onClick={() => setActiveTab('chat')}
               className={`px-6 py-3 font-medium transition-colors ${
                 activeTab === 'chat'
-                  ? 'border-b-2 border-blue-500 text-blue-600 dark:text-blue-400'
-                  : 'text-gray-600 dark:text-gray-400 hover:text-gray-900 dark:hover:text-gray-200'
+                  ? 'border-b-2 border-blue-500 text-blue-600'
+                  : 'text-gray-600 hover:text-gray-900'
               }`}
             >
               Chat
@@ -61,8 +61,8 @@ function HomeContent() {
               onClick={() => setActiveTab('evals')}
               className={`px-6 py-3 font-medium transition-colors ${
                 activeTab === 'evals'
-                  ? 'border-b-2 border-blue-500 text-blue-600 dark:text-blue-400'
-                  : 'text-gray-600 dark:text-gray-400 hover:text-gray-900 dark:hover:text-gray-200'
+                  ? 'border-b-2 border-blue-500 text-blue-600'
+                  : 'text-gray-600 hover:text-gray-900'
               }`}
             >
               Evals
@@ -71,8 +71,8 @@ function HomeContent() {
               onClick={() => setActiveTab('scenarios')}
               className={`px-6 py-3 font-medium transition-colors ${
                 activeTab === 'scenarios'
-                  ? 'border-b-2 border-blue-500 text-blue-600 dark:text-blue-400'
-                  : 'text-gray-600 dark:text-gray-400 hover:text-gray-900 dark:hover:text-gray-200'
+                  ? 'border-b-2 border-blue-500 text-blue-600'
+                  : 'text-gray-600 hover:text-gray-900'
               }`}
             >
               Scenarios
@@ -81,12 +81,12 @@ function HomeContent() {
 
           {/* Branch Badge */}
           {!loading && branch && (
-            <div className="bg-gray-100 dark:bg-gray-800 rounded-lg px-3 py-1.5 border border-gray-300 dark:border-gray-700">
+            <div className="bg-gray-100 rounded-lg px-3 py-1.5 border border-gray-300">
               <div className="flex items-center gap-2">
-                <span className="text-sm text-gray-600 dark:text-gray-400">
+                <span className="text-sm text-gray-600">
                   branch:
                 </span>
-                <span className="text-sm font-mono text-gray-900 dark:text-gray-100">
+                <span className="text-sm font-mono text-gray-900">
                   {branch}
                 </span>
               </div>

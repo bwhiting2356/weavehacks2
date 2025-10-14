@@ -49,7 +49,7 @@ export default function MessageBubble({ role, content, traceUrl, hideTraceLoadin
       {content && (
         <div className="max-w-[80%]">
           {/* Header */}
-          <div className="flex items-center justify-between mb-1 text-xs text-gray-500 dark:text-gray-500">
+          <div className="flex items-center justify-between mb-1 text-xs text-gray-500">
             <div>{capitalize(role)}</div>
             {role === 'assistant' && !hideTraceLoading && (
               <div className="h-5 flex items-center ml-2">
@@ -59,7 +59,7 @@ export default function MessageBubble({ role, content, traceUrl, hideTraceLoadin
                     <div className="flex items-center gap-0">
                       <button
                         onClick={() => copyToClipboard(traceUrl)}
-                        className="p-1 hover:bg-gray-200 dark:hover:bg-gray-600 rounded transition-colors"
+                        className="p-1 hover:bg-gray-200 rounded transition-colors"
                         title="Copy trace URL"
                         aria-label="Copy trace URL"
                       >
@@ -72,7 +72,7 @@ export default function MessageBubble({ role, content, traceUrl, hideTraceLoadin
                         href={traceUrl}
                         target="_blank"
                         rel="noopener noreferrer"
-                        className="p-1 hover:bg-gray-200 dark:hover:bg-gray-600 rounded transition-colors"
+                        className="p-1 hover:bg-gray-200 rounded transition-colors"
                         title="Open trace in new tab"
                         aria-label="Open trace in new tab"
                       >
@@ -96,11 +96,11 @@ export default function MessageBubble({ role, content, traceUrl, hideTraceLoadin
             className={`rounded-lg px-4 py-2 ${
               role === 'user'
                 ? 'bg-blue-600 text-white'
-                : 'bg-gray-200 dark:bg-gray-700 text-gray-900 dark:text-gray-100'
+                : 'bg-gray-200 text-gray-900'
             }`}
           >
             <div className={`prose prose-sm max-w-none ${
-              role === 'user' ? 'prose-invert' : 'dark:prose-invert'
+              role === 'user' ? 'prose-invert' : ''
             }`}>
               <ReactMarkdown remarkPlugins={[remarkGfm]}>
                 {content}
@@ -113,7 +113,7 @@ export default function MessageBubble({ role, content, traceUrl, hideTraceLoadin
       {/* Show loading indicator if tool call exists but no content yet */}
       {toolCall && !content && role === 'assistant' && (
         <div className="max-w-[80%]">
-          <div className="inline-block rounded-lg px-4 py-2 bg-gray-200 dark:bg-gray-700">
+          <div className="inline-block rounded-lg px-4 py-2 bg-gray-200">
             <div className="flex space-x-2">
               <div className="w-2 h-2 bg-gray-500 rounded-full animate-bounce" />
               <div className="w-2 h-2 bg-gray-500 rounded-full animate-bounce delay-100" style={{ animationDelay: '0.1s' }} />

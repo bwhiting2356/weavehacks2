@@ -100,18 +100,18 @@ export default function Scenarios() {
   return (
     <div className="h-screen flex flex-col">
       {/* Header */}
-      <div className="flex justify-between items-center gap-4 p-6 border-b border-gray-300 dark:border-gray-700">
+      <div className="flex justify-between items-center gap-4 p-6 border-b border-gray-300">
         <div>
-          <h1 className="text-2xl font-bold text-gray-900 dark:text-gray-100">
+          <h1 className="text-2xl font-bold text-gray-900">
             Test Scenarios
           </h1>
-          <p className="text-sm text-gray-600 dark:text-gray-400 mt-1">
+          <p className="text-sm text-gray-600 mt-1">
             Mock tool configurations for testing
           </p>
         </div>
-        <div className="bg-gray-100 dark:bg-gray-800 rounded-lg px-3 py-2 border border-gray-300 dark:border-gray-700">
+        <div className="bg-gray-100 rounded-lg px-3 py-2 border border-gray-300">
           <div className="flex items-center gap-2">
-            <span className="text-sm text-gray-600 dark:text-gray-400">
+            <span className="text-sm text-gray-600">
               {scenarios.length} scenario{scenarios.length !== 1 ? 's' : ''}
             </span>
           </div>
@@ -120,25 +120,25 @@ export default function Scenarios() {
 
       {/* Table */}
       <div className="flex-1 overflow-auto p-6">
-        <div className="bg-white dark:bg-gray-900 rounded-lg border border-gray-300 dark:border-gray-700 overflow-hidden shadow-sm">
+        <div className="bg-white rounded-lg border border-gray-300 overflow-hidden shadow-sm">
           <table className="w-full border-collapse">
-            <thead className="bg-gray-50 dark:bg-gray-800">
-              <tr className="border-b border-gray-300 dark:border-gray-700">
-                <th className="text-left px-6 py-4 text-sm font-semibold text-gray-900 dark:text-gray-100 uppercase tracking-wide">
+            <thead className="bg-gray-50">
+              <tr className="border-b border-gray-300">
+                <th className="text-left px-6 py-4 text-sm font-semibold text-gray-900 uppercase tracking-wide">
                   Name
                 </th>
-                <th className="text-left px-6 py-4 text-sm font-semibold text-gray-900 dark:text-gray-100 uppercase tracking-wide">
+                <th className="text-left px-6 py-4 text-sm font-semibold text-gray-900 uppercase tracking-wide">
                   Tags
                 </th>
-                <th className="text-left px-6 py-4 text-sm font-semibold text-gray-900 dark:text-gray-100 uppercase tracking-wide">
+                <th className="text-left px-6 py-4 text-sm font-semibold text-gray-900 uppercase tracking-wide">
                   Description
                 </th>
-                <th className="text-left px-6 py-4 text-sm font-semibold text-gray-900 dark:text-gray-100 uppercase tracking-wide">
+                <th className="text-left px-6 py-4 text-sm font-semibold text-gray-900 uppercase tracking-wide">
                   Mocked Tools
                 </th>
               </tr>
             </thead>
-            <tbody className="divide-y divide-gray-200 dark:divide-gray-800">
+            <tbody className="divide-y divide-gray-200">
               {scenarios.map((scenario) => {
                 const toolNames = Object.keys(scenario.mocks);
 
@@ -148,23 +148,23 @@ export default function Scenarios() {
                     onClick={() => openDrawer(scenario)}
                     className={`
                       group cursor-pointer transition-all duration-150
-                      hover:bg-blue-50 dark:hover:bg-blue-950/30
+                      hover:bg-blue-50
                       hover:shadow-sm
-                      ${selectedScenario?.key === scenario.key ? 'bg-blue-50 dark:bg-blue-950/30' : 'bg-white dark:bg-gray-900'}
+                      ${selectedScenario?.key === scenario.key ? 'bg-blue-50' : 'bg-white'}
                     `}
                   >
-                    <td className="px-6 py-4 text-sm font-medium text-gray-900 dark:text-gray-100 group-hover:text-blue-700 dark:group-hover:text-blue-400 transition-colors">
+                    <td className="px-6 py-4 text-sm font-medium text-gray-900 group-hover:text-blue-700 transition-colors">
                       {scenario.name}
                     </td>
-                    <td className="px-6 py-4 text-sm font-mono font-medium text-gray-900 dark:text-gray-100">
-                      <span className="px-2 py-0.5 rounded bg-gray-100 dark:bg-gray-800 text-gray-700 dark:text-gray-300">
+                    <td className="px-6 py-4 text-sm font-mono font-medium text-gray-900">
+                      <span className="px-2 py-0.5 rounded bg-gray-100 text-gray-700">
                         {scenario.key}
                       </span>
                     </td>
-                    <td className="px-6 py-4 text-sm text-gray-600 dark:text-gray-400">
+                    <td className="px-6 py-4 text-sm text-gray-600">
                       {scenario.description}
                     </td>
-                    <td className="px-6 py-4 text-sm text-gray-600 dark:text-gray-400 font-medium">
+                    <td className="px-6 py-4 text-sm text-gray-600 font-medium">
                       {toolNames.join(', ')}
                     </td>
                   </tr>
@@ -185,20 +185,20 @@ export default function Scenarios() {
           />
 
           {/* Drawer Panel */}
-          <div className="fixed top-0 right-0 h-full w-2/3 bg-white dark:bg-gray-900 shadow-2xl z-50 overflow-hidden flex flex-col">
+          <div className="fixed top-0 right-0 h-full w-2/3 bg-white shadow-2xl z-50 overflow-hidden flex flex-col">
             {/* Drawer Header */}
-            <div className="p-6 border-b border-gray-300 dark:border-gray-700">
+            <div className="p-6 border-b border-gray-300">
               <div className="flex items-center justify-between">
                 <div>
                   <div className="flex items-center gap-3 mb-2">
-                    <h2 className="text-xl font-bold text-gray-900 dark:text-gray-100">
+                    <h2 className="text-xl font-bold text-gray-900">
                       {selectedScenario.name}
                     </h2>
-                    <span className="px-2.5 py-1 text-xs font-mono font-medium rounded bg-blue-100 dark:bg-blue-900/30 text-blue-700 dark:text-blue-300 border border-blue-200 dark:border-blue-800">
+                    <span className="px-2.5 py-1 text-xs font-mono font-medium rounded bg-blue-100 text-blue-700 border border-blue-200">
                       {selectedScenario.key}
                     </span>
                   </div>
-                  <p className="text-sm text-gray-600 dark:text-gray-400">
+                  <p className="text-sm text-gray-600">
                     {selectedScenario.description}
                   </p>
                 </div>
@@ -209,7 +209,7 @@ export default function Scenarios() {
                         e.stopPropagation();
                         // TODO: implement edit functionality
                       }}
-                      className="p-2 hover:bg-gray-100 dark:hover:bg-gray-800 rounded transition-colors text-gray-600 dark:text-gray-400 hover:text-gray-900 dark:hover:text-gray-100"
+                      className="p-2 hover:bg-gray-100 rounded transition-colors text-gray-600 hover:text-gray-900"
                       aria-label="Edit scenario"
                     >
                       <svg xmlns="http://www.w3.org/2000/svg" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
@@ -217,14 +217,14 @@ export default function Scenarios() {
                         <path d="M18.5 2.5a2.121 2.121 0 0 1 3 3L12 15l-4 1 1-4 9.5-9.5z"></path>
                       </svg>
                     </button>
-                    <div className="absolute right-0 top-full mt-2 px-3 py-2 bg-gray-900 dark:bg-gray-700 text-white text-xs rounded shadow-lg opacity-0 invisible group-hover:opacity-100 group-hover:visible transition-all duration-200 whitespace-nowrap z-10 pointer-events-none">
+                    <div className="absolute right-0 top-full mt-2 px-3 py-2 bg-gray-900 text-white text-xs rounded shadow-lg opacity-0 invisible group-hover:opacity-100 group-hover:visible transition-all duration-200 whitespace-nowrap z-10 pointer-events-none">
                       Editing not available yet
-                      <div className="absolute -top-1 right-3 w-2 h-2 bg-gray-900 dark:bg-gray-700 transform rotate-45"></div>
+                      <div className="absolute -top-1 right-3 w-2 h-2 bg-gray-900 transform rotate-45"></div>
                     </div>
                   </div>
                   <button
                     onClick={closeDrawer}
-                    className="p-2 hover:bg-gray-100 dark:hover:bg-gray-800 rounded transition-colors"
+                    className="p-2 hover:bg-gray-100 rounded transition-colors"
                     aria-label="Close drawer"
                   >
                     <svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
@@ -238,30 +238,30 @@ export default function Scenarios() {
 
             {/* Drawer Content */}
             <div className="flex-1 overflow-auto p-6">
-              <h4 className="text-sm font-semibold text-gray-700 dark:text-gray-300 mb-4">
+              <h4 className="text-sm font-semibold text-gray-700 mb-4">
                 Mocked Tools:
               </h4>
               <div className="space-y-4">
                 {Object.entries(selectedScenario.mocks).map(([toolName, mockData]) => (
                   <div
                     key={toolName}
-                    className="border border-gray-200 dark:border-gray-700 rounded-lg overflow-hidden"
+                    className="border border-gray-200 rounded-lg overflow-hidden"
                   >
                     {/* Tool Name */}
-                    <div className="bg-gray-100 dark:bg-gray-800 px-4 py-3 border-b border-gray-200 dark:border-gray-700">
+                    <div className="bg-gray-100 px-4 py-3 border-b border-gray-200">
                       <div className="flex items-center gap-2">
-                        <span className="text-sm font-medium text-gray-900 dark:text-gray-100">
+                        <span className="text-sm font-medium text-gray-900">
                           Tool:
                         </span>
-                        <code className="px-2.5 py-1 text-sm font-mono rounded bg-gray-200 dark:bg-gray-700 text-gray-800 dark:text-gray-200">
+                        <code className="px-2.5 py-1 text-sm font-mono rounded bg-gray-200 text-gray-800">
                           {toolName}
                         </code>
                       </div>
                     </div>
                     
                     {/* Mock Response JSON */}
-                    <div className="bg-gray-50 dark:bg-gray-900 p-4">
-                      <div className="text-xs text-gray-600 dark:text-gray-400 mb-2 font-medium uppercase tracking-wide">
+                    <div className="bg-gray-50 p-4">
+                      <div className="text-xs text-gray-600 mb-2 font-medium uppercase tracking-wide">
                         Returns:
                       </div>
                       <JsonHighlight 

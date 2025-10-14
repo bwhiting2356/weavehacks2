@@ -16,27 +16,27 @@ interface OrderCardProps {
 
 export default function OrderCard({ data }: OrderCardProps) {
   const statusColors: Record<string, { bg: string; text: string; badge: string }> = {
-    shipped: { bg: 'bg-blue-50 dark:bg-blue-900/20', text: 'text-blue-700 dark:text-blue-300', badge: 'bg-blue-100 dark:bg-blue-900 text-blue-800 dark:text-blue-200' },
-    delivered: { bg: 'bg-green-50 dark:bg-green-900/20', text: 'text-green-700 dark:text-green-300', badge: 'bg-green-100 dark:bg-green-900 text-green-800 dark:text-green-200' },
-    processing: { bg: 'bg-yellow-50 dark:bg-yellow-900/20', text: 'text-yellow-700 dark:text-yellow-300', badge: 'bg-yellow-100 dark:bg-yellow-900 text-yellow-800 dark:text-yellow-200' },
+    shipped: { bg: 'bg-blue-50', text: 'text-blue-700', badge: 'bg-blue-100 text-blue-800' },
+    delivered: { bg: 'bg-green-50', text: 'text-green-700', badge: 'bg-green-100 text-green-800' },
+    processing: { bg: 'bg-yellow-50', text: 'text-yellow-700', badge: 'bg-yellow-100 text-yellow-800' },
   };
 
   const colors = statusColors[data.status.toLowerCase()] || {
-    bg: 'bg-gray-50 dark:bg-gray-800',
-    text: 'text-gray-700 dark:text-gray-300',
-    badge: 'bg-gray-100 dark:bg-gray-700 text-gray-800 dark:text-gray-200'
+    bg: 'bg-gray-50',
+    text: 'text-gray-700',
+    badge: 'bg-gray-100 text-gray-800'
   };
 
   return (
-    <div className="border border-gray-200 dark:border-gray-700 rounded-lg overflow-hidden bg-white dark:bg-gray-800 shadow-sm w-full">
+    <div className="border border-gray-200 rounded-lg overflow-hidden bg-white shadow-sm w-full">
       {/* Header */}
-      <div className={`${colors.bg} px-4 py-3 border-b border-gray-200 dark:border-gray-700`}>
+      <div className={`${colors.bg} px-4 py-3 border-b border-gray-200`}>
         <div className="flex items-center justify-between">
           <div>
-            <h3 className="font-semibold text-gray-900 dark:text-gray-100 text-sm">
+            <h3 className="font-semibold text-gray-900 text-sm">
               Order {data.orderId}
             </h3>
-            <p className="text-xs text-gray-600 dark:text-gray-400 mt-0.5">
+            <p className="text-xs text-gray-600 mt-0.5">
               {data.customer}
             </p>
           </div>
@@ -50,8 +50,8 @@ export default function OrderCard({ data }: OrderCardProps) {
       <div className="px-4 py-3 space-y-3">
         {/* Items - Full Width */}
         <div>
-          <span className="text-xs text-gray-500 dark:text-gray-400">Items:</span>
-          <div className="text-sm text-gray-900 dark:text-gray-100 font-medium mt-1 break-words">
+          <span className="text-xs text-gray-500">Items:</span>
+          <div className="text-sm text-gray-900 font-medium mt-1 break-words">
             {data.items.join(', ')}
           </div>
         </div>
@@ -59,23 +59,23 @@ export default function OrderCard({ data }: OrderCardProps) {
         {/* Details Grid - Responsive */}
         <div className="grid grid-cols-2 sm:grid-cols-4 gap-3">
           <div>
-            <div className="text-xs text-gray-500 dark:text-gray-400">Total:</div>
-            <div className="text-sm font-semibold text-gray-900 dark:text-gray-100 mt-0.5">
+            <div className="text-xs text-gray-500">Total:</div>
+            <div className="text-sm font-semibold text-gray-900 mt-0.5">
               ${data.total.toFixed(2)}
             </div>
           </div>
 
           <div>
-            <div className="text-xs text-gray-500 dark:text-gray-400">Ordered:</div>
-            <div className="text-sm text-gray-900 dark:text-gray-100 mt-0.5">
+            <div className="text-xs text-gray-500">Ordered:</div>
+            <div className="text-sm text-gray-900 mt-0.5">
               {new Date(data.orderDate).toLocaleDateString()}
             </div>
           </div>
 
           {data.estimatedDelivery && (
             <div>
-              <div className="text-xs text-gray-500 dark:text-gray-400">Delivery:</div>
-              <div className="text-sm text-gray-900 dark:text-gray-100 mt-0.5">
+              <div className="text-xs text-gray-500">Delivery:</div>
+              <div className="text-sm text-gray-900 mt-0.5">
                 {new Date(data.estimatedDelivery).toLocaleDateString()}
               </div>
             </div>
@@ -83,8 +83,8 @@ export default function OrderCard({ data }: OrderCardProps) {
 
           {data.deliveredDate && (
             <div>
-              <div className="text-xs text-gray-500 dark:text-gray-400">Delivered:</div>
-              <div className="text-sm text-gray-900 dark:text-gray-100 mt-0.5">
+              <div className="text-xs text-gray-500">Delivered:</div>
+              <div className="text-sm text-gray-900 mt-0.5">
                 {new Date(data.deliveredDate).toLocaleDateString()}
               </div>
             </div>
@@ -94,8 +94,8 @@ export default function OrderCard({ data }: OrderCardProps) {
         {/* Tracking Number - Full Width if present */}
         {data.trackingNumber && (
           <div>
-            <div className="text-xs text-gray-500 dark:text-gray-400">Tracking:</div>
-            <div className="text-sm font-mono text-gray-900 dark:text-gray-100 mt-0.5 break-all">
+            <div className="text-xs text-gray-500">Tracking:</div>
+            <div className="text-sm font-mono text-gray-900 mt-0.5 break-all">
               {data.trackingNumber}
             </div>
           </div>

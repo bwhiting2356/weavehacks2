@@ -185,10 +185,10 @@ export default function AgentChat() {
   };
 
   return (
-    <div className="flex flex-col h-[600px] w-full border border-gray-300 rounded-lg overflow-hidden bg-white dark:bg-gray-900">
+    <div className="flex flex-col h-[600px] w-full border border-gray-300 rounded-lg overflow-hidden bg-white">
       {/* Scenario selector */}
       {scenarios.length > 0 && (
-        <div className="border-b border-gray-300 dark:border-gray-700 p-3 bg-gray-50 dark:bg-gray-800">
+        <div className="border-b border-gray-300 p-3 bg-gray-50">
           <ScenarioDropdown
             scenarios={scenarios}
             selectedScenario={selectedScenario}
@@ -215,10 +215,10 @@ export default function AgentChat() {
               />
             ) : (
               <div className="flex flex-col items-start">
-                <div className="text-xs text-gray-500 dark:text-gray-500 mb-1">
+                <div className="text-xs text-gray-500 mb-1">
                   {capitalize(message.role)}
                 </div>
-                <div className="max-w-[80%] rounded-lg px-4 py-2 bg-gray-200 dark:bg-gray-700">
+                <div className="max-w-[80%] rounded-lg px-4 py-2 bg-gray-200">
                   <div className="flex space-x-2">
                     <div className="w-2 h-2 bg-gray-500 rounded-full animate-bounce" />
                     <div className="w-2 h-2 bg-gray-500 rounded-full animate-bounce delay-100" />
@@ -235,7 +235,7 @@ export default function AgentChat() {
       {/* Input form */}
       <form
         onSubmit={sendMessage}
-        className="border-t border-gray-300 dark:border-gray-700 p-4"
+        className="border-t border-gray-300 p-4"
       >
         <div className="flex space-x-2">
           <input
@@ -244,7 +244,7 @@ export default function AgentChat() {
             value={input}
             onChange={(e) => setInput(e.target.value)}
             placeholder="Type your message..."
-            className="flex-1 px-4 py-2 border border-gray-300 dark:border-gray-700 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500 dark:bg-gray-800 dark:text-white"
+            className="flex-1 px-4 py-2 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500"
             disabled={isLoading}
           />
           <button
