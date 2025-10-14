@@ -28,6 +28,7 @@ async function judgeResponse(
   userMessage: string,
   actualResponse: string,
   expectedOutput: string,
+  toolCalls?: Array<{ name: string; data: any }>,
   seed?: number
 ): Promise<{ passed: boolean; reasoning: string; judgeCacheStatus: 'HIT' | 'MISS' | 'DISABLED' }> {
   const requestOpts = getRequestOptions(seed);
@@ -36,11 +37,16 @@ async function judgeResponse(
     ...(requestOpts || {}),
   });
 
+  const toolCallsInfo = toolCalls && toolCalls.length > 0
+    ? `\n\nTool calls made:\n${toolCalls.map(tc => `- ${tc.name}${tc.data ? `\n  Data returned: ${JSON.stringify(tc.data, null, 2)}` : ''}`).join('\n')}`
+    : '\n\nNo tool calls were made.';
+
   const prompt = `You are an expert evaluator judging the quality of an AI assistant's response.
 
 User's message: "${userMessage}"
 
 AI's response: "${actualResponse}"
+${toolCallsInfo}
 
 Expected output: ${expectedOutput}
 
@@ -84,7 +90,8 @@ async function runSingleTrial(
   openai: any,
   getRequestOptions: any,
   evalData: Eval,
-  seed: number
+  seed: number,
+  scenario?: string
 ): Promise<EvalTrialResult> {
   try {
     // Validate that we have input
@@ -101,12 +108,12 @@ async function runSingleTrial(
       throw new Error('No user message found in eval');
     }
 
-    // Pass the full message history to the agent with seed
+    // Pass the full message history to the agent with seed and scenario
     resetCacheStatus(); // Reset before agent call
     let actualResponse = '';
     const toolCalls: Array<{ name: string; data: any }> = [];
 
-    for await (const chunk of exampleAgent.generateStream(evalData.input, undefined, undefined, seed)) {
+    for await (const chunk of exampleAgent.generateStream(evalData.input, undefined, undefined, seed, scenario)) {
       if (typeof chunk === 'object') {
         // Capture tool calls
         if (chunk.type === 'tool_call') {
@@ -130,6 +137,7 @@ async function runSingleTrial(
       lastUserMessage.content,
       actualResponse.trim(),
       evalData.expectedOutput,
+      toolCalls,
       seed
     );
 
@@ -156,10 +164,11 @@ async function runSingleTrial(
 async function runEval(exampleAgent: any, openai: any, getRequestOptions: any, evalData: Eval): Promise<EvalResult> {
   const numTrials = evalData.numTrials ?? 10;
   const passThreshold = evalData.passThreshold ?? 80;
+  const scenario = evalData.scenario;
 
   // Run multiple trials with different seeds in parallel
   const trialPromises = Array.from({ length: numTrials }, (_, i) =>
-    runSingleTrial(exampleAgent, openai, getRequestOptions, evalData, i)
+    runSingleTrial(exampleAgent, openai, getRequestOptions, evalData, i, scenario)
   );
 
   const trials = await Promise.all(trialPromises);
@@ -175,6 +184,7 @@ async function runEval(exampleAgent: any, openai: any, getRequestOptions: any, e
     expectedOutput: evalData.expectedOutput,
     trials,
     passRate,
+    scenario,
   };
 }
 
@@ -193,7 +203,8 @@ async function main() {
   for (const evalData of evals) {
     const numTrials = evalData.numTrials ?? 10;
     const passThreshold = evalData.passThreshold ?? 80;
-    console.log(`Running: ${evalData.name} (${numTrials} trials, ${passThreshold}% pass threshold)...`);
+    const scenarioInfo = evalData.scenario ? ` [scenario: ${evalData.scenario}]` : '';
+    console.log(`Running: ${evalData.name}${scenarioInfo} (${numTrials} trials, ${passThreshold}% pass threshold)...`);
 
     const result = await runEval(exampleAgent, openai, getRequestOptions, evalData);
     results.push(result);

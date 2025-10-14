@@ -1,0 +1,72 @@
+{
+  "default": {
+    "name": "Default - Shipped Order",
+    "description": "Standard order that has been shipped",
+    "orders": {
+      "orderId": "ORD-12345",
+      "customer": "John Doe",
+      "items": ["Premium Widget", "Accessory Pack"],
+      "total": 199.99,
+      "status": "shipped",
+      "orderDate": "2025-10-10",
+      "trackingNumber": "TRK987654321",
+      "estimatedDelivery": "2025-10-15"
+    }
+  },
+  "pending": {
+    "name": "Pending Order",
+    "description": "Order is still being processed",
+    "orders": {
+      "orderId": "ORD-54321",
+      "customer": "Jane Smith",
+      "items": ["Basic Widget"],
+      "total": 79.99,
+      "status": "pending",
+      "orderDate": "2025-10-13",
+      "trackingNumber": null,
+      "estimatedDelivery": null
+    }
+  },
+  "delivered": {
+    "name": "Delivered Order",
+    "description": "Order has been delivered to customer",
+    "orders": {
+      "orderId": "ORD-98765",
+      "customer": "Bob Johnson",
+      "items": ["Deluxe Widget", "Premium Accessories", "Extended Warranty"],
+      "total": 499.99,
+      "status": "delivered",
+      "orderDate": "2025-10-01",
+      "trackingNumber": "TRK123456789",
+      "estimatedDelivery": "2025-10-05"
+    }
+  },
+  "cancelled": {
+    "name": "Cancelled Order",
+    "description": "Order was cancelled by customer",
+    "orders": {
+      "orderId": "ORD-11111",
+      "customer": "Alice Brown",
+      "items": ["Standard Widget"],
+      "total": 149.99,
+      "status": "cancelled",
+      "orderDate": "2025-10-12",
+      "trackingNumber": null,
+      "estimatedDelivery": null
+    }
+  },
+  "delayed": {
+    "name": "Delayed Shipment",
+    "description": "Order is delayed due to shipping issues",
+    "orders": {
+      "orderId": "ORD-22222",
+      "customer": "Charlie Davis",
+      "items": ["Pro Widget", "Mounting Kit"],
+      "total": 299.99,
+      "status": "delayed",
+      "orderDate": "2025-10-08",
+      "trackingNumber": "TRK555555555",
+      "estimatedDelivery": "2025-10-20"
+    }
+  }
+}

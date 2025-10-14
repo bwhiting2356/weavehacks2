@@ -1,0 +1,10 @@
+{
+  "name": "Comparison Request",
+  "input": [
+    {
+      "role": "user",
+      "content": "Are React and Vue.js both JavaScript frameworks for building user interfaces?"
+    }
+  ],
+  "expectedOutput": "The response should acknowledge that both are JavaScript tools for building UIs. Technically, React is a library and Vue.js is a framework, so either 'Yes' (with or without this clarification) or clarifying the library/framework distinction is acceptable. The answer should be brief."
+}

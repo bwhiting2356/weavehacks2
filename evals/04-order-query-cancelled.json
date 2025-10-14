@@ -1,0 +1,13 @@
+{
+  "name": "Order Query - Cancelled Order",
+  "input": [
+    {
+      "role": "user",
+      "content": "Where is my order?"
+    }
+  ],
+  "expectedOutput": "The response should call the getOrderInfo tool and display the order information. It should then provide a friendly response that explains the order has been cancelled (status: cancelled) and acknowledge the cancellation. The response should be empathetic and helpful.",
+  "numTrials": 5,
+  "passThreshold": 80,
+  "scenario": "cancelled"
+}

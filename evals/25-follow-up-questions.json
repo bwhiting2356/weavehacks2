@@ -11,8 +11,8 @@
     },
     {
       "role": "user",
-      "content": "What file defines a Docker container's configuration?"
+      "content": "What file do you use to build a Docker image?"
     }
   ],
-  "expectedOutput": "The response should correctly identify 'Dockerfile' as the file that defines a Docker container's configuration. The answer should be brief."
+  "expectedOutput": "The response should correctly identify 'Dockerfile' as the file used to build a Docker image. The answer should be brief."
 }

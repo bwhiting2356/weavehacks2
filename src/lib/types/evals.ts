@@ -6,6 +6,7 @@ export interface Eval {
   expectedOutput: string;
   numTrials?: number;
   passThreshold?: number;
+  scenario?: string;
 }
 
 export interface EvalWithFilename extends Eval {
@@ -32,4 +33,5 @@ export interface EvalResult {
   expectedOutput: string;
   trials: EvalTrialResult[];
   passRate: number;
+  scenario?: string;
 }

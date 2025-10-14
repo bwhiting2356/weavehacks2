@@ -47,50 +47,59 @@ export default function OrderCard({ data }: OrderCardProps) {
       </div>
 
       {/* Body */}
-      <div className="px-4 py-3">
-        <div className="grid grid-cols-[auto_1fr_auto_1fr_auto_1fr_auto_1fr] items-center gap-x-3 gap-y-2 text-sm">
+      <div className="px-4 py-3 space-y-3">
+        {/* Items - Full Width */}
+        <div>
           <span className="text-xs text-gray-500 dark:text-gray-400">Items:</span>
-          <span className="text-sm text-gray-900 dark:text-gray-100 font-medium col-span-7">
+          <div className="text-sm text-gray-900 dark:text-gray-100 font-medium mt-1 break-words">
             {data.items.join(', ')}
-          </span>
+          </div>
+        </div>
 
-          <span className="text-xs text-gray-500 dark:text-gray-400">Total:</span>
-          <span className="text-sm font-semibold text-gray-900 dark:text-gray-100">
-            ${data.total.toFixed(2)}
-          </span>
+        {/* Details Grid - Responsive */}
+        <div className="grid grid-cols-2 sm:grid-cols-4 gap-3">
+          <div>
+            <div className="text-xs text-gray-500 dark:text-gray-400">Total:</div>
+            <div className="text-sm font-semibold text-gray-900 dark:text-gray-100 mt-0.5">
+              ${data.total.toFixed(2)}
+            </div>
+          </div>
 
-          <span className="text-xs text-gray-500 dark:text-gray-400">Ordered:</span>
-          <span className="text-sm text-gray-900 dark:text-gray-100">
-            {new Date(data.orderDate).toLocaleDateString()}
-          </span>
+          <div>
+            <div className="text-xs text-gray-500 dark:text-gray-400">Ordered:</div>
+            <div className="text-sm text-gray-900 dark:text-gray-100 mt-0.5">
+              {new Date(data.orderDate).toLocaleDateString()}
+            </div>
+          </div>
 
           {data.estimatedDelivery && (
-            <>
-              <span className="text-xs text-gray-500 dark:text-gray-400">Delivery:</span>
-              <span className="text-sm text-gray-900 dark:text-gray-100">
+            <div>
+              <div className="text-xs text-gray-500 dark:text-gray-400">Delivery:</div>
+              <div className="text-sm text-gray-900 dark:text-gray-100 mt-0.5">
                 {new Date(data.estimatedDelivery).toLocaleDateString()}
-              </span>
-            </>
+              </div>
+            </div>
           )}
 
           {data.deliveredDate && (
-            <>
-              <span className="text-xs text-gray-500 dark:text-gray-400">Delivered:</span>
-              <span className="text-sm text-gray-900 dark:text-gray-100">
+            <div>
+              <div className="text-xs text-gray-500 dark:text-gray-400">Delivered:</div>
+              <div className="text-sm text-gray-900 dark:text-gray-100 mt-0.5">
                 {new Date(data.deliveredDate).toLocaleDateString()}
-              </span>
-            </>
-          )}
-
-          {data.trackingNumber && (
-            <>
-              <span className="text-xs text-gray-500 dark:text-gray-400">Tracking:</span>
-              <span className="text-sm font-mono text-gray-900 dark:text-gray-100">
-                {data.trackingNumber}
-              </span>
-            </>
+              </div>
+            </div>
           )}
         </div>
+
+        {/* Tracking Number - Full Width if present */}
+        {data.trackingNumber && (
+          <div>
+            <div className="text-xs text-gray-500 dark:text-gray-400">Tracking:</div>
+            <div className="text-sm font-mono text-gray-900 dark:text-gray-100 mt-0.5 break-all">
+              {data.trackingNumber}
+            </div>
+          </div>
+        )}
       </div>
     </div>
   );

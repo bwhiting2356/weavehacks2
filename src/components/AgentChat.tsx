@@ -2,6 +2,7 @@
 
 import { useState, useRef, useEffect } from 'react';
 import MessageBubble from './MessageBubble';
+import ScenarioDropdown from './ScenarioDropdown';
 import { capitalize } from '@/lib/utils/string';
 
 interface Message {
@@ -15,10 +16,18 @@ interface Message {
   };
 }
 
+interface Scenario {
+  key: string;
+  name: string;
+  description: string;
+}
+
 export default function AgentChat() {
   const [messages, setMessages] = useState<Message[]>([]);
   const [input, setInput] = useState('');
   const [isLoading, setIsLoading] = useState(false);
+  const [scenarios, setScenarios] = useState<Scenario[]>([]);
+  const [selectedScenario, setSelectedScenario] = useState('default');
   const messagesEndRef = useRef<HTMLDivElement>(null);
   const inputRef = useRef<HTMLInputElement>(null);
 
@@ -33,6 +42,22 @@ export default function AgentChat() {
   useEffect(() => {
     inputRef.current?.focus();
   }, [isLoading]);
+
+  useEffect(() => {
+    // Fetch available scenarios on mount
+    const fetchScenarios = async () => {
+      try {
+        const response = await fetch('/api/scenarios');
+        const data = await response.json();
+        if (data.scenarios) {
+          setScenarios(data.scenarios);
+        }
+      } catch (error) {
+        console.error('Failed to fetch scenarios:', error);
+      }
+    };
+    fetchScenarios();
+  }, []);
 
   const copyToClipboard = async (text: string) => {
     try {
@@ -74,6 +99,7 @@ export default function AgentChat() {
         body: JSON.stringify({
           message: input,
           conversationId: crypto.randomUUID(),
+          scenario: selectedScenario,
         }),
       });
 
@@ -160,6 +186,17 @@ export default function AgentChat() {
 
   return (
     <div className="flex flex-col h-[600px] w-full border border-gray-300 rounded-lg overflow-hidden bg-white dark:bg-gray-900">
+      {/* Scenario selector */}
+      {scenarios.length > 0 && (
+        <div className="border-b border-gray-300 dark:border-gray-700 p-3 bg-gray-50 dark:bg-gray-800">
+          <ScenarioDropdown
+            scenarios={scenarios}
+            selectedScenario={selectedScenario}
+            onSelect={setSelectedScenario}
+            disabled={isLoading}
+          />
+        </div>
+      )}
       {/* Messages container */}
       <div className="flex-1 overflow-y-auto p-4 space-y-4">
         {messages.length === 0 && (

@@ -1,0 +1,13 @@
+{
+  "name": "Order Query - Pending Order",
+  "input": [
+    {
+      "role": "user",
+      "content": "Where is my order?"
+    }
+  ],
+  "expectedOutput": "The response should call the getOrderInfo tool and display the order information. It should then provide a friendly response that mentions the order status (pending) and acknowledge that the order is still being processed. The response should explain that tracking information is not yet available and be helpful and conversational.",
+  "numTrials": 5,
+  "passThreshold": 80,
+  "scenario": "pending"
+}

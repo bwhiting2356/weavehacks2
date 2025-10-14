@@ -1,203 +1,221 @@
-import OpenAI from 'openai';
+import { Agent, tool, run, user, assistant } from '@openai/agents';
 import * as weave from 'weave';
+import { readFileSync } from 'fs';
+import { join } from 'path';
 import type { MessageHistory } from '../types/messages';
-import { getRequestOptions } from './example-agent';
 
-// Hard-coded single order response
-const MOCK_ORDER = {
-  orderId: 'ORD-12345',
-  customer: 'John Doe',
-  items: ['Premium Widget', 'Accessory Pack'],
-  total: 199.99,
-  status: 'shipped',
-  orderDate: '2025-10-10',
-  trackingNumber: 'TRK987654321',
-  estimatedDelivery: '2025-10-15'
-};
+// Load mock scenarios from JSON file
+let scenarios: Record<string, any> = {};
+try {
+  const scenariosPath = join(process.cwd(), 'mocks', 'scenarios.json');
+  scenarios = JSON.parse(readFileSync(scenariosPath, 'utf-8'));
+} catch (error) {
+  console.error('Failed to load mock scenarios:', error);
+  // Fallback to hard-coded default
+  scenarios = {
+    default: {
+      name: 'Default - Shipped Order',
+      description: 'Standard order that has been shipped',
+      orders: {
+        orderId: 'ORD-12345',
+        customer: 'John Doe',
+        items: ['Premium Widget', 'Accessory Pack'],
+        total: 199.99,
+        status: 'shipped',
+        orderDate: '2025-10-10',
+        trackingNumber: 'TRK987654321',
+        estimatedDelivery: '2025-10-15'
+      }
+    }
+  };
+}
 
-// Orders tool - returns single hard-coded order
-export const getOrderInfo = weave.op(async (): Promise<typeof MOCK_ORDER> => {
-  return MOCK_ORDER;
+// Current scenario context (set via setScenario)
+let currentScenario = 'default';
+
+// Function to set the active scenario
+export function setScenario(scenarioKey: string) {
+  if (scenarios[scenarioKey]) {
+    currentScenario = scenarioKey;
+    console.log(`[Orders Agent] Scenario set to: ${scenarioKey} - ${scenarios[scenarioKey].name}`);
+  } else {
+    console.warn(`[Orders Agent] Scenario '${scenarioKey}' not found, using default`);
+    currentScenario = 'default';
+  }
+}
+
+// Function to get available scenarios
+export function getAvailableScenarios() {
+  return Object.entries(scenarios).map(([key, value]) => ({
+    key,
+    name: value.name,
+    description: value.description
+  }));
+}
+
+// Orders tool - returns order based on current scenario
+export const getOrderInfo = weave.op(async (): Promise<any> => {
+  const scenario = scenarios[currentScenario] || scenarios.default;
+  return scenario.orders;
 });
 
-// Define function declaration for OpenAI
-const getOrderInfoTool: OpenAI.Chat.ChatCompletionTool = {
-  type: 'function',
-  function: {
-    name: 'getOrderInfo',
-    description: 'Retrieves the current user\'s order information. This function requires NO arguments or parameters - simply call it directly whenever the user asks about their order, order status, tracking, or shipment. It will automatically return their order details including order ID, customer name, items, total, status, tracking number, and estimated delivery date.',
-    parameters: {
-      type: 'object',
-      properties: {},
-      required: []
+// Define the getOrderInfo tool using OpenAI Agents SDK
+const getOrderInfoTool = tool({
+  name: 'getOrderInfo',
+  description: 'Retrieves the current user\'s order information. This function requires NO arguments or parameters - simply call it directly whenever the user asks about their order, order status, tracking, or shipment. It will automatically return their order details including order ID, customer name, items, total, status, tracking number, and estimated delivery date.',
+  parameters: {
+    type: 'object',
+    properties: {},
+    required: [],
+    additionalProperties: false,
+  },
+  execute: async () => {
+    const result = await getOrderInfo();
+    return JSON.stringify(result);
+  },
+});
+
+// Create the Orders Agent using OpenAI Agents SDK
+const ordersAgentInstance = new Agent({
+  name: 'Orders Agent',
+  model: 'gpt-4o-mini',
+  instructions: `You are a specialized orders management assistant. Your role is to help customers with:
+- Looking up order status and details
+- Tracking shipments
+- Answering questions about specific orders
+- Providing order history information
+
+IMPORTANT: You have access to the getOrderInfo function that retrieves the user's order information. This function requires NO parameters - just call it directly whenever the user asks about their order. Do NOT ask the user for order IDs or additional information. Simply call the function immediately when they ask about orders.
+
+TONE AND EMPATHY GUIDELINES:
+- When delivering bad news (cancelled orders, delays), always express empathy and acknowledge the inconvenience
+- For CANCELLED orders: Apologize for the cancellation, acknowledge the inconvenience, and offer to help place a new order or provide more information
+- For DELAYED orders: Apologize for the delay, acknowledge the frustration this may cause, provide the tracking number, and mention the updated estimated delivery date
+- For DELIVERED orders: Confirm the delivery and mention when it was delivered (the estimatedDelivery date field represents the actual delivery date for delivered orders)
+- For SHIPPED orders: Provide the tracking number and estimated delivery date
+- For PENDING orders: Acknowledge the order is being processed and explain that tracking information is not yet available
+- Always maintain a warm, supportive tone that shows you care about the customer's experience`,
+  tools: [getOrderInfoTool],
+});
+
+// Helper to extract text from agent output
+function extractTextFromOutput(output: any[]): string {
+  let text = '';
+  for (const item of output) {
+    if (item.type === 'text') {
+      text += item.text;
+    } else if (item.type === 'output_text') {
+      text += item.text;
     }
   }
-};
+  return text;
+}
 
-const initiateStream = weave.op(async (
-  messages: MessageHistory,
-  systemInstruction: string,
-  conversationId?: string,
-  seed?: number
-) => {
-  // Convert message history to OpenAI's chat format
-  const openaiMessages: OpenAI.Chat.ChatCompletionMessageParam[] = [
-    { role: 'system', content: systemInstruction },
-    ...messages,
-  ];
-
-  // Use seed-specific client if seed is provided
-  const requestOpts = getRequestOptions(seed);
-  const client = new OpenAI({
-    apiKey: process.env.OPENAI_API_KEY || '',
-    ...(requestOpts || {}),
-  });
-
-  // Use temperature=0 for deterministic responses when caching is enabled
-  const temperature = process.env.ENABLE_LLM_CACHE === 'true' ? 0 : 1;
-
-  const stream = await client.chat.completions.create({
-    model: 'gpt-4o-mini',
-    messages: openaiMessages,
-    temperature,
-    stream: true,
-    tools: [getOrderInfoTool],
-    ...(seed !== undefined && { seed }),
-  });
-
-  return { stream, conversationId };
-});
-
+// Wrapper function to maintain compatibility with existing streaming interface
 async function* generateStream(
   messages: MessageHistory,
   instructions?: string,
   conversationId?: string,
-  seed?: number
+  seed?: number,
+  scenario?: string
 ): AsyncGenerator<string | { type: 'trace_url' | 'tool_call', url?: string, name?: string, data?: any }> {
-  const systemInstruction = instructions || ordersAgent.instructions;
+  // Set scenario if provided
+  if (scenario) {
+    setScenario(scenario);
+  }
 
-  // Convert message history to OpenAI's chat format
-  const openaiMessages: OpenAI.Chat.ChatCompletionMessageParam[] = [
-    { role: 'system', content: systemInstruction },
-    ...messages,
-  ];
+  // Get the last user message
+  const lastUserMessage = messages[messages.length - 1];
+  if (!lastUserMessage || lastUserMessage.role !== 'user') {
+    throw new Error('Last message must be from user');
+  }
 
-  // Use seed-specific client if seed is provided
-  const requestOpts = getRequestOptions(seed);
-  const client = new OpenAI({
-    apiKey: process.env.OPENAI_API_KEY || '',
-    ...(requestOpts || {}),
-  });
+  // Override instructions if provided
+  if (instructions) {
+    ordersAgentInstance.instructions = instructions;
+  }
 
   // Use temperature=0 for deterministic responses when caching is enabled
   const temperature = process.env.ENABLE_LLM_CACHE === 'true' ? 0 : 1;
 
-  // Initial call to LLM with function declarations
-  const stream = await client.chat.completions.create({
-    model: 'gpt-4o-mini',
-    messages: openaiMessages,
-    temperature,
+  // Build message history for the agent using helper functions
+  const agentInput = messages.map(msg => 
+    msg.role === 'user' ? user(msg.content) : assistant(msg.content)
+  );
+
+  // Run the agent with streaming
+  const result = await run(ordersAgentInstance, agentInput, {
     stream: true,
-    tools: [getOrderInfoTool],
-    ...(seed !== undefined && { seed }),
   });
 
-  let functionCallDetected = false;
-  let toolCallData: any = null;
-  let toolCallId: string | null = null;
-  let currentToolCall: { id: string; name: string; arguments: string } | null = null;
+  let fullResponse = '';
+  let toolCallsDetected: any[] = [];
+  let currentTextChunk = '';
 
-  // Process the stream and check for function calls
-  for await (const chunk of stream) {
-    const delta = chunk.choices[0]?.delta;
-
-    // Check for tool calls
-    if (delta.tool_calls && delta.tool_calls.length > 0) {
-      const toolCall = delta.tool_calls[0];
-
-      if (!currentToolCall) {
-        currentToolCall = {
-          id: toolCall.id || '',
-          name: toolCall.function?.name || '',
-          arguments: toolCall.function?.arguments || '',
-        };
-      } else {
-        // Accumulate arguments
-        if (toolCall.function?.arguments) {
-          currentToolCall.arguments += toolCall.function.arguments;
+  // Process the streaming result
+  for await (const event of result) {
+    if (event.type === 'run_item_stream_event') {
+      if (event.name === 'message_output_created') {
+        // Extract text from the message output
+        const item = event.item;
+        if (item.type === 'message_output_item') {
+          const text = extractTextFromOutput(item.rawItem.content);
+          if (text !== currentTextChunk) {
+            const newText = text.substring(currentTextChunk.length);
+            currentTextChunk = text;
+            fullResponse += newText;
+            yield newText;
+          }
+        }
+      } else if (event.name === 'tool_output') {
+        // Tool call completed
+        const item = event.item;
+        if (item.type === 'tool_call_output_item') {
+          const toolCall = item.rawItem;
+          const output = item.output;
+          
+          // Only process function calls (not computer calls)
+          if (toolCall.type === 'function_call_result' && 'name' in toolCall) {
+            const toolName = (toolCall as any).name;
+            toolCallsDetected.push({
+              tool_name: toolName,
+              result: output,
+            });
+            
+            // If it's the getOrderInfo tool, emit a special event
+            if (toolName === 'getOrderInfo') {
+              // Parse the JSON output
+              let parsedOutput = output;
+              try {
+                if (typeof output === 'string') {
+                  parsedOutput = JSON.parse(output);
+                }
+              } catch (e) {
+                // If parsing fails, use output as is
+              }
+              
+              yield {
+                type: 'tool_call',
+                name: 'getOrderInfo',
+                data: parsedOutput,
+              };
+            }
+          }
         }
       }
     }
-
-    // Check for regular content
-    const content = delta.content;
-    if (content && !functionCallDetected) {
-      yield content;
-    }
   }
 
-  // If we have a complete tool call, execute it
-  if (currentToolCall && currentToolCall.name === 'getOrderInfo') {
-    functionCallDetected = true;
-    const orderData = await getOrderInfo();
-    toolCallData = orderData;
-
-    // Emit tool call event with structured data for UI rendering
-    yield {
-      type: 'tool_call',
-      name: 'getOrderInfo',
-      data: orderData
+  // Log the interaction with Weave
+  await weave.op(async (msgs: MessageHistory, response: string, convId?: string, tools?: any[]) => {
+    return {
+      messages: msgs,
+      response,
+      conversationId: convId,
+      toolCalls: tools,
+      timestamp: new Date().toISOString()
     };
-
-    // Log the tool call
-    await weave.op(async (msgs: MessageHistory, data: any, convId?: string) => {
-      return {
-        messages: msgs,
-        orderData: data,
-        conversationId: convId,
-        timestamp: new Date().toISOString(),
-        toolUsed: 'getOrderInfo'
-      };
-    })(messages, orderData, conversationId);
-
-    // Make second call with function response
-    const followUpMessages: OpenAI.Chat.ChatCompletionMessageParam[] = [
-      ...openaiMessages,
-      {
-        role: 'assistant',
-        content: null,
-        tool_calls: [{
-          id: currentToolCall.id,
-          type: 'function',
-          function: {
-            name: currentToolCall.name,
-            arguments: currentToolCall.arguments || '{}',
-          }
-        }]
-      },
-      {
-        role: 'tool',
-        tool_call_id: currentToolCall.id,
-        content: JSON.stringify(orderData)
-      }
-    ];
-
-    const followUpStream = await client.chat.completions.create({
-      model: 'gpt-4o-mini',
-      messages: followUpMessages,
-      temperature,
-      stream: true,
-      ...(seed !== undefined && { seed }),
-    });
-
-    // Stream the conversational response
-    for await (const chunk of followUpStream) {
-      const content = chunk.choices[0]?.delta?.content;
-      if (content) {
-        yield content;
-      }
-    }
-  }
+  })(messages, fullResponse, conversationId, toolCallsDetected);
 
   // Generate trace URL filtering by conversation ID
   if (conversationId) {
@@ -239,15 +257,9 @@ async function* generateStream(
 
 export const ordersAgent = {
   name: 'Orders Agent',
-  instructions: `You are a specialized orders management assistant. Your role is to help customers with:
-- Looking up order status and details
-- Tracking shipments
-- Answering questions about specific orders
-- Providing order history information
-
-IMPORTANT: You have access to the getOrderInfo function that retrieves the user's order information. This function requires NO parameters - just call it directly whenever the user asks about their order. Do NOT ask the user for order IDs or additional information. Simply call the function immediately when they ask about orders.`,
-
+  instructions: ordersAgentInstance.instructions,
   generateStream,
+  agent: ordersAgentInstance, // Export the agent instance for handoffs
   tool: getOrderInfo, // Export the tool for delegation
 };
 
