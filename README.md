@@ -17,7 +17,7 @@ Automating AI engineering work for the agentic application layer within traditio
 * Product managers and QA engineers continue to follow proven software development practices:  
    * Changes are tracked via tickets  
    * Agent code and evals are versioned in Git  
-   * Evals run in CI to prevent regressions  
+   * Evals run in CI to prevent regressions, with multiple trials to handle non-deterministic variance, and caching to reduce costs
 * Automating AI engineering:  
    * Linear tickets trigger Claude Code to open a sandbox and create a PR  
    * Vercel auto-deploys each PR branch  
