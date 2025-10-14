@@ -1,10 +1,12 @@
 'use client';
 
 import { useState, useEffect, useCallback } from 'react';
+import { useSearchParams, useRouter } from 'next/navigation';
 import { EvalWithFilename, EvalResult } from '@/lib/types/evals';
 import MessageBubble from './MessageBubble';
 import ReactMarkdown from 'react-markdown';
 import remarkGfm from 'remark-gfm';
+import { toast } from 'sonner';
 
 interface CIResults {
   hasResults: boolean;
@@ -27,6 +29,8 @@ interface EvalsProps {
 }
 
 export default function Evals({ branch }: EvalsProps) {
+  const router = useRouter();
+  const searchParams = useSearchParams();
   const [evals, setEvals] = useState<EvalWithFilename[]>([]);
   const [ciResults, setCiResults] = useState<CIResults | null>(null);
   const [loading, setLoading] = useState(true);
@@ -66,16 +70,33 @@ export default function Evals({ branch }: EvalsProps) {
     }
   }, [branch, loadData]);
 
+  // Sync URL param with selected eval
+  useEffect(() => {
+    const evalParam = searchParams.get('eval');
+    if (evalParam && evals.length > 0) {
+      const evalToSelect = evals.find(e => e.filename === evalParam);
+      if (evalToSelect) {
+        setSelectedEval(evalToSelect);
+      }
+    }
+  }, [searchParams, evals]);
+
   const getResultForEval = (evalName: string): EvalResult | undefined => {
     return ciResults?.results?.find(r => r.name === evalName);
   };
 
   const openDrawer = (evalItem: EvalWithFilename) => {
     setSelectedEval(evalItem);
+    const params = new URLSearchParams(searchParams.toString());
+    params.set('eval', evalItem.filename);
+    router.push(`?${params.toString()}`);
   };
 
   const closeDrawer = () => {
     setSelectedEval(null);
+    const params = new URLSearchParams(searchParams.toString());
+    params.delete('eval');
+    router.push(`?${params.toString()}`);
   };
 
   if (loading) {
@@ -166,9 +187,6 @@ export default function Evals({ branch }: EvalsProps) {
                   Status
                 </th>
                 <th className="text-center px-6 py-4 text-sm font-semibold text-gray-900 dark:text-gray-100 uppercase tracking-wide">
-                  Pass Rate
-                </th>
-                <th className="text-center px-6 py-4 text-sm font-semibold text-gray-900 dark:text-gray-100 uppercase tracking-wide">
                   Trials
                 </th>
               </tr>
@@ -212,15 +230,6 @@ export default function Evals({ branch }: EvalsProps) {
                         </span>
                       )}
                     </td>
-                    <td className="px-6 py-4 text-center text-sm font-medium">
-                      {result && result.trials && result.trials.length > 0 ? (
-                        <span className={result.passed ? 'text-green-600 dark:text-green-400 font-semibold' : 'text-red-600 dark:text-red-400 font-semibold'}>
-                          {result.passRate.toFixed(1)}%
-                        </span>
-                      ) : (
-                        <span className="text-gray-400 dark:text-gray-500">-</span>
-                      )}
-                    </td>
                     <td className="px-6 py-4 text-center text-sm text-gray-600 dark:text-gray-400 font-medium">
                       {result && result.trials && result.trials.length > 0 ? (
                         `${result.trials.filter((r: any) => r.passed).length} / ${result.trials.length}`
@@ -248,31 +257,15 @@ export default function Evals({ branch }: EvalsProps) {
           {/* Drawer Panel */}
           <div className="fixed top-0 right-0 h-full w-2/3 bg-white dark:bg-gray-900 shadow-2xl z-50 overflow-hidden flex flex-col">
             {/* Drawer Header */}
-            <div className="flex items-center justify-between p-6 border-b border-gray-300 dark:border-gray-700">
-              <h2 className="text-xl font-bold text-gray-900 dark:text-gray-100">
-                {selectedEval.name}
-              </h2>
-              <button
-                onClick={closeDrawer}
-                className="p-2 hover:bg-gray-100 dark:hover:bg-gray-800 rounded transition-colors"
-                aria-label="Close drawer"
-              >
-                <svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
-                  <line x1="18" y1="6" x2="6" y2="18"></line>
-                  <line x1="6" y1="6" x2="18" y2="18"></line>
-                </svg>
-              </button>
-            </div>
-
-            {/* Drawer Content */}
-            <div className="flex-1 overflow-auto p-6 space-y-6">
-              {(() => {
-                const result = getResultForEval(selectedEval.name);
-
-                return (
-                  <>
-                    {/* Pass Rate Summary */}
-                    <div className="bg-gray-50 dark:bg-gray-800 border border-gray-300 dark:border-gray-600 rounded-lg p-4">
+            <div className="p-6 border-b border-gray-300 dark:border-gray-700">
+              <div className="flex items-center justify-between">
+                <h2 className="text-xl font-bold text-gray-900 dark:text-gray-100">
+                  {selectedEval.name}
+                </h2>
+                <div className="flex items-center gap-4">
+                  {(() => {
+                    const result = getResultForEval(selectedEval.name);
+                    return (
                       <div className="flex items-center gap-6">
                         {result && result.trials && result.trials.length > 0 ? (
                           <>
@@ -324,12 +317,52 @@ export default function Evals({ branch }: EvalsProps) {
                           </>
                         )}
                       </div>
+                    );
+                  })()}
+                  <div className="relative group">
+                    <button
+                      onClick={(e) => {
+                        e.stopPropagation();
+                        // TODO: implement edit functionality
+                      }}
+                      className="p-2 hover:bg-gray-100 dark:hover:bg-gray-800 rounded transition-colors text-gray-600 dark:text-gray-400 hover:text-gray-900 dark:hover:text-gray-100"
+                      aria-label="Edit eval"
+                    >
+                      <svg xmlns="http://www.w3.org/2000/svg" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+                        <path d="M11 4H4a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2v-7"></path>
+                        <path d="M18.5 2.5a2.121 2.121 0 0 1 3 3L12 15l-4 1 1-4 9.5-9.5z"></path>
+                      </svg>
+                    </button>
+                    <div className="absolute right-0 top-full mt-2 px-3 py-2 bg-gray-900 dark:bg-gray-700 text-white text-xs rounded shadow-lg opacity-0 invisible group-hover:opacity-100 group-hover:visible transition-all duration-200 whitespace-nowrap z-10 pointer-events-none">
+                      Editing not available yet
+                      <div className="absolute -top-1 right-3 w-2 h-2 bg-gray-900 dark:bg-gray-700 transform rotate-45"></div>
                     </div>
+                  </div>
+                  <button
+                    onClick={closeDrawer}
+                    className="p-2 hover:bg-gray-100 dark:hover:bg-gray-800 rounded transition-colors"
+                    aria-label="Close drawer"
+                  >
+                    <svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+                      <line x1="18" y1="6" x2="6" y2="18"></line>
+                      <line x1="6" y1="6" x2="18" y2="18"></line>
+                    </svg>
+                  </button>
+                </div>
+              </div>
+            </div>
 
+            {/* Drawer Content */}
+            <div className="flex-1 overflow-auto p-6 space-y-6">
+              {(() => {
+                const result = getResultForEval(selectedEval.name);
+
+                return (
+                  <>
                     {/* Input & Expected Output - Side by Side */}
-                    <div className="grid grid-cols-3 gap-6">
+                    <div className="grid grid-cols-2 gap-6">
                       {/* Input */}
-                      <div className="col-span-2">
+                      <div>
                         <h4 className="text-sm font-semibold text-gray-700 dark:text-gray-300 mb-3">
                           Input:
                         </h4>
@@ -348,6 +381,20 @@ export default function Evals({ branch }: EvalsProps) {
                                 title={scenarios.find(s => s.key === selectedEval.scenario)?.description}
                                 size={scenarios.find(s => s.key === selectedEval.scenario)?.name?.length || selectedEval.scenario?.length || 20}
                               />
+                              <a
+                                href={`/?tab=scenarios&scenario=${selectedEval.scenario}`}
+                                target="_blank"
+                                rel="noopener noreferrer"
+                                className="p-1.5 hover:bg-gray-200 dark:hover:bg-gray-700 rounded transition-colors text-gray-600 dark:text-gray-400 hover:text-blue-600 dark:hover:text-blue-400"
+                                title="Open scenario in new tab"
+                                aria-label="Open scenario in new tab"
+                              >
+                                <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+                                  <path d="M18 13v6a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h6"></path>
+                                  <polyline points="15 3 21 3 21 9"></polyline>
+                                  <line x1="10" y1="14" x2="21" y2="3"></line>
+                                </svg>
+                              </a>
                             </div>
                             <hr className="border-t border-gray-300 dark:border-gray-600 mb-4" />
                           </>
@@ -453,12 +500,12 @@ export default function Evals({ branch }: EvalsProps) {
                                   </div>
                                 </div>
                               ) : (
-                                <div className="grid grid-cols-3 gap-6">
+                                <div className="grid grid-cols-2 gap-6">
                                   {/* Actual Output */}
-                                  <div className="col-span-2">
+                                  <div>
                                     <div className="flex items-center gap-2 mb-3">
-                                      <h4 className="text-sm font-semibold text-gray-900 dark:text-gray-100 uppercase tracking-wide">
-                                        Actual Output
+                                      <h4 className="text-sm font-semibold text-gray-700 dark:text-gray-300">
+                                        Actual Output:
                                       </h4>
                                       {currentTrial.agentCacheStatus === 'HIT' && (
                                         <span className="inline-flex items-center px-2.5 py-0.5 text-xs font-medium rounded-full bg-amber-100 dark:bg-amber-900/30 text-amber-700 dark:text-amber-300 border border-amber-200 dark:border-amber-800">
@@ -479,8 +526,8 @@ export default function Evals({ branch }: EvalsProps) {
                                   {/* Judge Reasoning */}
                                   <div>
                                     <div className="flex items-center gap-2 mb-3">
-                                      <h4 className="text-sm font-semibold text-gray-900 dark:text-gray-100 uppercase tracking-wide">
-                                        Judge Reasoning
+                                      <h4 className="text-sm font-semibold text-gray-700 dark:text-gray-300">
+                                        Judge Reasoning:
                                       </h4>
                                       {currentTrial.judgeCacheStatus === 'HIT' && (
                                         <span className="inline-flex items-center px-2.5 py-0.5 text-xs font-medium rounded-full bg-amber-100 dark:bg-amber-900/30 text-amber-700 dark:text-amber-300 border border-amber-200 dark:border-amber-800">

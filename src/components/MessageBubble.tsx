@@ -28,10 +28,11 @@ export default function MessageBubble({ role, content, traceUrl, hideTraceLoadin
   };
   return (
     <div
-      className={`flex flex-col ${
+      className={`flex flex-col gap-2 ${
         role === 'user' ? 'items-end' : 'items-start'
       }`}
     >
+      {/* Header - always max-w-[80%] */}
       <div className="max-w-[80%]">
         <div className="flex items-center justify-between mb-1 text-xs text-gray-500 dark:text-gray-500">
           <div>{capitalize(role)}</div>
@@ -74,22 +75,24 @@ export default function MessageBubble({ role, content, traceUrl, hideTraceLoadin
             </div>
           )}
         </div>
+      </div>
 
-        {/* Render tool call UI if present */}
-        {toolCall && (() => {
-          const ToolRenderer = getToolRenderer(toolCall.name);
-          if (ToolRenderer) {
-            return (
-              <div className="mb-3">
-                <ToolRenderer data={toolCall.data} />
-              </div>
-            );
-          }
-          return null;
-        })()}
+      {/* Render tool call UI if present - w-[80%] for assistant */}
+      {toolCall && (() => {
+        const ToolRenderer = getToolRenderer(toolCall.name);
+        if (ToolRenderer) {
+          return (
+            <div className={role === 'assistant' ? 'w-[80%]' : 'max-w-[80%]'}>
+              <ToolRenderer data={toolCall.data} />
+            </div>
+          );
+        }
+        return null;
+      })()}
 
-        {/* Render text content if present */}
-        {content && (
+      {/* Render text content if present - max-w-[80%] */}
+      {content && (
+        <div className="max-w-[80%]">
           <div
             className={`rounded-lg px-4 py-2 ${
               role === 'user'
@@ -105,19 +108,21 @@ export default function MessageBubble({ role, content, traceUrl, hideTraceLoadin
               </ReactMarkdown>
             </div>
           </div>
-        )}
+        </div>
+      )}
 
-        {/* Show loading indicator if tool call exists but no content yet */}
-        {toolCall && !content && role === 'assistant' && (
-          <div className="rounded-lg px-4 py-2 bg-gray-200 dark:bg-gray-700">
+      {/* Show loading indicator if tool call exists but no content yet */}
+      {toolCall && !content && role === 'assistant' && (
+        <div className="max-w-[80%]">
+          <div className="inline-block rounded-lg px-4 py-2 bg-gray-200 dark:bg-gray-700">
             <div className="flex space-x-2">
               <div className="w-2 h-2 bg-gray-500 rounded-full animate-bounce" />
               <div className="w-2 h-2 bg-gray-500 rounded-full animate-bounce delay-100" style={{ animationDelay: '0.1s' }} />
               <div className="w-2 h-2 bg-gray-500 rounded-full animate-bounce delay-200" style={{ animationDelay: '0.2s' }} />
             </div>
           </div>
-        )}
-      </div>
+        </div>
+      )}
     </div>
   );
 }

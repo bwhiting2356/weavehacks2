@@ -2,6 +2,7 @@
 
 import { useState, useRef, useEffect } from 'react';
 import MessageBubble from './MessageBubble';
+import ScenarioDropdown from './ScenarioDropdown';
 import { capitalize } from '@/lib/utils/string';
 
 interface Message {
@@ -188,22 +189,12 @@ export default function AgentChat() {
       {/* Scenario selector */}
       {scenarios.length > 0 && (
         <div className="border-b border-gray-300 dark:border-gray-700 p-3 bg-gray-50 dark:bg-gray-800">
-          <label htmlFor="scenario-select" className="text-xs font-medium text-gray-700 dark:text-gray-300 mr-2">
-            Test Scenario:
-          </label>
-          <select
-            id="scenario-select"
-            value={selectedScenario}
-            onChange={(e) => setSelectedScenario(e.target.value)}
-            className="text-sm px-2 py-1 border border-gray-300 dark:border-gray-600 rounded bg-white dark:bg-gray-700 text-gray-900 dark:text-gray-100"
+          <ScenarioDropdown
+            scenarios={scenarios}
+            selectedScenario={selectedScenario}
+            onSelect={setSelectedScenario}
             disabled={isLoading}
-          >
-            {scenarios.map((scenario) => (
-              <option key={scenario.key} value={scenario.key} title={scenario.description}>
-                {scenario.name}
-              </option>
-            ))}
-          </select>
+          />
         </div>
       )}
       {/* Messages container */}

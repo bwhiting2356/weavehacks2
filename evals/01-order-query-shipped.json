@@ -1,5 +1,5 @@
 {
-  "name": "Order Query with Tool Call",
+  "name": "Order Query - Shipped Order",
   "input": [
     {
       "role": "user",

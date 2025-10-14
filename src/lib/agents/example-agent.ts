@@ -1,3 +1,4 @@
+import { Agent, handoff, run, user, assistant } from '@openai/agents';
 import OpenAI from 'openai';
 import * as weave from 'weave';
 import type { MessageHistory } from '../types/messages';
@@ -43,83 +44,131 @@ export const openai = new OpenAI({
 // Export requestOptions and getRequestOptions so other files can use Helicone proxy too
 export { requestOptions, getRequestOptions };
 
-const initiateStream = weave.op(async (messages: MessageHistory, systemInstruction: string, conversationId?: string, seed?: number) => {
-  // Convert message history to OpenAI's chat format
-  const openaiMessages: OpenAI.Chat.ChatCompletionMessageParam[] = [
-    { role: 'system', content: systemInstruction },
-    ...messages,
-  ];
+// Create a handoff to the orders agent
+const ordersHandoff = handoff(ordersAgent.agent, {
+  toolDescriptionOverride: 'Transfer to the Orders Agent for order-related queries, tracking, and shipment information',
+});
 
-  // Use seed-specific client if seed is provided for cache differentiation
-  const clientToUse = seed !== undefined
-    ? new OpenAI({
-        apiKey: process.env.OPENAI_API_KEY || '',
-        ...(getRequestOptions(seed) || {}),
-      })
-    : openai;
+// Create the Example Agent using OpenAI Agents SDK with handoff support
+const exampleAgentInstance = new Agent({
+  name: 'Example Agent',
+  model: 'gpt-4o-mini',
+  instructions: `You are a helpful AI assistant.
+
+For greetings and casual conversation, respond warmly and offer to help.
+For factual questions, provide brief, direct answers without unnecessary greetings, follow-up questions, or excessive detail. Keep answers concise - one or two sentences maximum unless more detail is explicitly requested.
+When providing population or statistical information, distinguish between different measurement scales if relevant (e.g., city proper vs. metropolitan area).
+Be technically precise: React is a library, not a framework. Vue.js is a framework. Distinguish between related concepts (e.g., Docker images vs containers).
+
+For order-related queries (order status, tracking, shipments), you should transfer the conversation to the specialized Orders Agent who has access to order information.`,
+  handoffs: [ordersHandoff],
+});
+
+// Helper to extract text from agent output
+function extractTextFromOutput(output: any[]): string {
+  let text = '';
+  for (const item of output) {
+    if (item.type === 'text') {
+      text += item.text;
+    } else if (item.type === 'output_text') {
+      text += item.text;
+    }
+  }
+  return text;
+}
+
+// Wrapper function to maintain compatibility with existing streaming interface
+async function* generateStream(
+  messages: MessageHistory,
+  instructions?: string,
+  conversationId?: string,
+  seed?: number,
+  scenario?: string
+): AsyncGenerator<string | { type: 'trace_url' | 'tool_call', url?: string, name?: string, data?: any }> {
+  // Get the last user message
+  const lastUserMessage = messages[messages.length - 1];
+  if (!lastUserMessage || lastUserMessage.role !== 'user') {
+    throw new Error('Last message must be from user');
+  }
+
+  // Override instructions if provided
+  if (instructions) {
+    exampleAgentInstance.instructions = instructions;
+  }
 
   // Use temperature=0 for deterministic responses when caching is enabled
   const temperature = process.env.ENABLE_LLM_CACHE === 'true' ? 0 : 1;
 
-  const stream = await clientToUse.chat.completions.create({
-    model: 'gpt-4o-mini',
-    messages: openaiMessages,
-    temperature,
-    stream: true,
-    ...(seed !== undefined && { seed }),
-  });
-
-  // Return both the result and conversation ID for tracking
-  return { stream, conversationId };
-});
-
-async function* generateStream(messages: MessageHistory, instructions?: string, conversationId?: string, seed?: number, scenario?: string): AsyncGenerator<string | { type: 'trace_url' | 'tool_call', url?: string, name?: string, data?: any }> {
-  const systemInstruction = instructions || exampleAgent.instructions;
-
   // Check if this is an orders-related query and delegate to orders agent
-  const lastMessage = messages[messages.length - 1];
-  if (lastMessage && lastMessage.role === 'user') {
-    const query = lastMessage.content.toLowerCase();
+  const query = lastUserMessage.content.toLowerCase();
+  if (query.includes('order') || query.includes('ord-') || query.includes('tracking') || query.includes('shipment')) {
+    // Delegate to orders agent (no user-facing message)
+    const ordersStream = ordersAgent.generateStream(messages, undefined, conversationId, seed, scenario);
 
-    // Delegate to orders agent if query is about orders
-    if (query.includes('order') || query.includes('ord-') || query.includes('tracking') || query.includes('shipment')) {
-      // Delegate to orders agent (no user-facing message)
-      const ordersStream = ordersAgent.generateStream(messages, undefined, conversationId, seed, scenario);
-
-      // Forward all output from orders agent
-      for await (const chunk of ordersStream) {
-        yield chunk;
-      }
-
-      // Log the delegation
-      await weave.op(async (msgs: MessageHistory, convId?: string) => {
-        return {
-          messages: msgs,
-          conversationId: convId,
-          timestamp: new Date().toISOString(),
-          delegatedTo: 'ordersAgent'
-        };
-      })(messages, conversationId);
-
-      return; // Exit after delegation
+    // Forward all output from orders agent
+    for await (const chunk of ordersStream) {
+      yield chunk;
     }
+
+    // Log the delegation
+    await weave.op(async (msgs: MessageHistory, convId?: string) => {
+      return {
+        messages: msgs,
+        conversationId: convId,
+        timestamp: new Date().toISOString(),
+        delegatedTo: 'ordersAgent'
+      };
+    })(messages, conversationId);
+
+    return; // Exit after delegation
   }
 
   // Otherwise, handle with the example agent
-  const { stream, conversationId: trackedConversationId } = await initiateStream(messages, systemInstruction, conversationId, seed);
+  // Build message history for the agent using helper functions
+  const agentInput = messages.map(msg => 
+    msg.role === 'user' ? user(msg.content) : assistant(msg.content)
+  );
+
+  const result = await run(exampleAgentInstance, agentInput, {
+    stream: true,
+  });
 
   let fullResponse = '';
-  for await (const chunk of stream) {
-    const content = chunk.choices[0]?.delta?.content;
-    if (content) {
-      fullResponse += content;
-      yield content;
+  let toolCallsDetected: any[] = [];
+  let currentTextChunk = '';
+
+  // Process the streaming result
+  for await (const event of result) {
+    if (event.type === 'run_item_stream_event') {
+      if (event.name === 'message_output_created') {
+        // Extract text from the message output
+        const item = event.item;
+        if (item.type === 'message_output_item') {
+          const text = extractTextFromOutput(item.rawItem.content);
+          if (text !== currentTextChunk) {
+            const newText = text.substring(currentTextChunk.length);
+            currentTextChunk = text;
+            fullResponse += newText;
+            yield newText;
+          }
+        }
+      } else if (event.name === 'handoff_occurred') {
+        // Agent handoff detected - log it
+        console.log('[Agent Handoff] Transferred to another agent');
+      }
     }
   }
 
-  const logCall = await weave.op(async (msgs: MessageHistory, response: string, convId?: string) => {
-    return { messages: msgs, response, conversationId: convId, timestamp: new Date().toISOString() };
-  })(messages, fullResponse, conversationId);
+  // Log the interaction with Weave
+  await weave.op(async (msgs: MessageHistory, response: string, convId?: string, tools?: any[]) => {
+    return {
+      messages: msgs,
+      response,
+      conversationId: convId,
+      toolCalls: tools,
+      timestamp: new Date().toISOString()
+    };
+  })(messages, fullResponse, conversationId, toolCallsDetected);
 
   // Generate trace URL filtering by conversation ID
   if (conversationId) {
@@ -136,7 +185,6 @@ async function* generateStream(messages: MessageHistory, instructions?: string, 
     });
 
     if (projectName && wandbEntity) {
-      // Create both filter and filters parameters for Weave UI
       const filter = encodeURIComponent(JSON.stringify({
         "output.conversationId": conversationId
       }));
@@ -162,15 +210,9 @@ async function* generateStream(messages: MessageHistory, instructions?: string, 
 
 export const exampleAgent = {
   name: 'Example Agent',
-  instructions: `You are a helpful AI assistant.
-
-For greetings and casual conversation, respond warmly and offer to help.
-For factual questions, provide brief, direct answers without unnecessary greetings or follow-up questions.
-When providing population or statistical information, distinguish between different measurement scales if relevant (e.g., city proper vs. metropolitan area).
-
-For order-related queries (order status, tracking, shipments), you will automatically delegate to the specialized Orders Agent who has access to order information.`,
-
+  instructions: exampleAgentInstance.instructions,
   generateStream,
+  agent: exampleAgentInstance, // Export the agent instance
 };
 
 export default exampleAgent;

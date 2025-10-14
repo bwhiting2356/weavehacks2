@@ -4,8 +4,9 @@ import { Suspense, useState, useEffect } from 'react';
 import { useSearchParams, useRouter } from 'next/navigation';
 import AgentChat from '@/components/AgentChat';
 import Evals from '@/components/Evals';
+import Scenarios from '@/components/Scenarios';
 
-type Tab = 'chat' | 'evals';
+type Tab = 'chat' | 'evals' | 'scenarios';
 
 function HomeContent() {
   const router = useRouter();
@@ -66,6 +67,16 @@ function HomeContent() {
             >
               Evals
             </button>
+            <button
+              onClick={() => setActiveTab('scenarios')}
+              className={`px-6 py-3 font-medium transition-colors ${
+                activeTab === 'scenarios'
+                  ? 'border-b-2 border-blue-500 text-blue-600 dark:text-blue-400'
+                  : 'text-gray-600 dark:text-gray-400 hover:text-gray-900 dark:hover:text-gray-200'
+              }`}
+            >
+              Scenarios
+            </button>
           </div>
 
           {/* Branch Badge */}
@@ -86,7 +97,16 @@ function HomeContent() {
         {/* Tab Content */}
         <div className="font-mono text-sm">
           {activeTab === 'chat' && <AgentChat />}
-          {activeTab === 'evals' && <Evals branch={branch} />}
+          {activeTab === 'evals' && (
+            <Suspense fallback={<div className="flex justify-center items-center p-12"><div className="w-8 h-8 border-4 border-blue-500 border-t-transparent rounded-full animate-spin"></div></div>}>
+              <Evals branch={branch} />
+            </Suspense>
+          )}
+          {activeTab === 'scenarios' && (
+            <Suspense fallback={<div className="flex justify-center items-center p-12"><div className="w-8 h-8 border-4 border-blue-500 border-t-transparent rounded-full animate-spin"></div></div>}>
+              <Scenarios />
+            </Suspense>
+          )}
         </div>
       </div>
     </main>

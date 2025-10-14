@@ -3,7 +3,7 @@ import { z } from 'zod';
 import { exampleAgent } from '@/lib/agents/example-agent';
 import { initWeave } from '@/lib/config/weave';
 
-export const runtime = 'nodejs'; // Use Node.js runtime for Mastra compatibility
+export const runtime = 'nodejs'; // Use Node.js runtime for OpenAI Agents SDK compatibility
 
 // Request validation schema
 const requestSchema = z.object({
