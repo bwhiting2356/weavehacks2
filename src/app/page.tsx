@@ -1,10 +1,11 @@
 'use client';
 
-import { Suspense, useState, useEffect } from 'react';
+import { Suspense } from 'react';
 import { useSearchParams, useRouter } from 'next/navigation';
 import AgentChat from '@/components/AgentChat';
 import Evals from '@/components/Evals';
 import Scenarios from '@/components/Scenarios';
+import { useGitBranch } from '@/lib/api/hooks';
 
 type Tab = 'chat' | 'evals' | 'scenarios';
 
@@ -12,34 +13,12 @@ function HomeContent() {
   const router = useRouter();
   const searchParams = useSearchParams();
   const activeTab = (searchParams.get('tab') as Tab) || 'chat';
-  const [branch, setBranch] = useState<string>('');
-  const [loading, setLoading] = useState(true);
+  const { data: branchData, isLoading } = useGitBranch();
+  const branch = branchData?.branch || '';
 
   const setActiveTab = (tab: Tab) => {
     router.push(`/?tab=${tab}`);
   };
-
-  useEffect(() => {
-    const fetchBranch = async () => {
-      setLoading(true);
-      try {
-        const branchResponse = await fetch('/api/git/branch');
-        const branchData = await branchResponse.json();
-
-        if (branchData.branch) {
-          setBranch(branchData.branch);
-        } else {
-          console.error('Failed to get branch:', branchData.error);
-        }
-      } catch (error) {
-        console.error('Error fetching branch:', error);
-      } finally {
-        setLoading(false);
-      }
-    };
-
-    fetchBranch();
-  }, []);
 
   return (
     <main className="flex min-h-screen flex-col items-center p-8">
@@ -80,7 +59,7 @@ function HomeContent() {
           </div>
 
           {/* Branch Badge */}
-          {!loading && branch && (
+          {!isLoading && branch && (
             <div className="bg-gray-100 rounded-lg px-3 py-1.5 border border-gray-300">
               <div className="flex items-center gap-2">
                 <span className="text-sm text-gray-600">

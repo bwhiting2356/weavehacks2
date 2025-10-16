@@ -3,6 +3,7 @@ import { Open_Sans } from 'next/font/google';
 import './globals.css';
 import { Toaster } from 'sonner';
 import Hotjar from '@/components/Hotjar';
+import QueryProvider from '@/components/providers/QueryProvider';
 
 const openSans = Open_Sans({
   subsets: ['latin'],
@@ -22,9 +23,11 @@ export default function RootLayout({
   return (
     <html lang="en">
       <body className={`${openSans.variable} font-sans`}>
-        <Hotjar />
-        {children}
-        <Toaster position="top-center" />
+        <QueryProvider>
+          <Hotjar />
+          {children}
+          <Toaster position="top-center" />
+        </QueryProvider>
       </body>
     </html>
   );

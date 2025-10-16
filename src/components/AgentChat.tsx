@@ -4,6 +4,7 @@ import { useState, useRef, useEffect } from 'react';
 import MessageBubble from './MessageBubble';
 import ScenarioDropdown from './ScenarioDropdown';
 import { capitalize } from '@/lib/utils/string';
+import { useScenarios, type Scenario } from '@/lib/api/hooks';
 
 interface Message {
   id: string;
@@ -16,20 +17,17 @@ interface Message {
   };
 }
 
-interface Scenario {
-  key: string;
-  name: string;
-  description: string;
-}
-
 export default function AgentChat() {
   const [messages, setMessages] = useState<Message[]>([]);
   const [input, setInput] = useState('');
   const [isLoading, setIsLoading] = useState(false);
-  const [scenarios, setScenarios] = useState<Scenario[]>([]);
   const [selectedScenario, setSelectedScenario] = useState('default');
   const messagesEndRef = useRef<HTMLDivElement>(null);
   const inputRef = useRef<HTMLInputElement>(null);
+
+  // Fetch scenarios using React Query
+  const { data: scenariosData } = useScenarios();
+  const scenarios = (scenariosData?.scenarios || []) as Scenario[];
 
   const scrollToBottom = () => {
     messagesEndRef.current?.scrollIntoView({ behavior: 'smooth' });
@@ -42,22 +40,6 @@ export default function AgentChat() {
   useEffect(() => {
     inputRef.current?.focus();
   }, [isLoading]);
-
-  useEffect(() => {
-    // Fetch available scenarios on mount
-    const fetchScenarios = async () => {
-      try {
-        const response = await fetch('/api/scenarios');
-        const data = await response.json();
-        if (data.scenarios) {
-          setScenarios(data.scenarios);
-        }
-      } catch (error) {
-        console.error('Failed to fetch scenarios:', error);
-      }
-    };
-    fetchScenarios();
-  }, []);
 
   const copyToClipboard = async (text: string) => {
     try {

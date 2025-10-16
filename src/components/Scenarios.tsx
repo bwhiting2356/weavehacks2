@@ -1,40 +1,17 @@
 'use client';
 
-import { useState, useEffect } from 'react';
+import { useState, useEffect, useMemo } from 'react';
 import { useSearchParams, useRouter } from 'next/navigation';
 import JsonHighlight from './JsonHighlight';
 import { toast } from 'sonner';
-
-interface ScenarioWithMocks {
-  key: string;
-  name: string;
-  description: string;
-  mocks: Record<string, any>;
-}
+import { useScenarios, type ScenarioWithMocks } from '@/lib/api/hooks';
 
 export default function Scenarios() {
   const router = useRouter();
   const searchParams = useSearchParams();
-  const [scenarios, setScenarios] = useState<ScenarioWithMocks[]>([]);
-  const [loading, setLoading] = useState(true);
+  const { data, isLoading } = useScenarios({ includeMocks: true });
+  const scenarios = useMemo(() => (data?.scenarios || []) as ScenarioWithMocks[], [data?.scenarios]);
   const [selectedScenario, setSelectedScenario] = useState<ScenarioWithMocks | null>(null);
-
-  useEffect(() => {
-    const loadScenarios = async () => {
-      setLoading(true);
-      try {
-        const response = await fetch('/api/scenarios?includeMocks=true');
-        const data = await response.json();
-        setScenarios(data.scenarios || []);
-      } catch (error) {
-        console.error('Error loading scenarios:', error);
-      } finally {
-        setLoading(false);
-      }
-    };
-
-    loadScenarios();
-  }, []);
 
   // Sync URL param with selected scenario
   useEffect(() => {
@@ -89,7 +66,7 @@ export default function Scenarios() {
     }
   };
 
-  if (loading) {
+  if (isLoading) {
     return (
       <div className="flex justify-center items-center p-12">
         <div className="w-8 h-8 border-4 border-blue-500 border-t-transparent rounded-full animate-spin"></div>

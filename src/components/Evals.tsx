@@ -1,28 +1,13 @@
 'use client';
 
-import { useState, useEffect, useCallback } from 'react';
+import { useState, useEffect, useMemo } from 'react';
 import { useSearchParams, useRouter } from 'next/navigation';
 import { EvalWithFilename, EvalResult } from '@/lib/types/evals';
 import MessageBubble from './MessageBubble';
 import ReactMarkdown from 'react-markdown';
 import remarkGfm from 'remark-gfm';
 import { toast } from 'sonner';
-
-interface CIResults {
-  hasResults: boolean;
-  runUrl?: string;
-  status?: string;
-  createdAt?: string;
-  results?: EvalResult[];
-  message?: string;
-  error?: string;
-}
-
-interface Scenario {
-  key: string;
-  name: string;
-  description: string;
-}
+import { useEvalsList, useEvalsResults, useScenarios, type Scenario } from '@/lib/api/hooks';
 
 interface EvalsProps {
   branch: string;
@@ -31,44 +16,18 @@ interface EvalsProps {
 export default function Evals({ branch }: EvalsProps) {
   const router = useRouter();
   const searchParams = useSearchParams();
-  const [evals, setEvals] = useState<EvalWithFilename[]>([]);
-  const [ciResults, setCiResults] = useState<CIResults | null>(null);
-  const [loading, setLoading] = useState(true);
   const [selectedEval, setSelectedEval] = useState<EvalWithFilename | null>(null);
   const [selectedTrialIndex, setSelectedTrialIndex] = useState<Record<string, number>>({});
-  const [scenarios, setScenarios] = useState<Scenario[]>([]);
 
-  const loadData = useCallback(async (branchName: string) => {
-    if (!branchName) return;
+  // Fetch data using React Query
+  const { data: evalsData, isLoading: isLoadingEvals } = useEvalsList();
+  const { data: resultsData, isLoading: isLoadingResults } = useEvalsResults(branch);
+  const { data: scenariosData, isLoading: isLoadingScenarios } = useScenarios();
 
-    setLoading(true);
-    try {
-      // Load evals from file system
-      const evalsResponse = await fetch('/api/evals/list');
-      const evalsData = await evalsResponse.json();
-      setEvals(evalsData.evals || []);
-
-      // Load CI results for current branch
-      const resultsResponse = await fetch(`/api/evals/results?branch=${branchName}`);
-      const resultsData = await resultsResponse.json();
-      setCiResults(resultsData);
-
-      // Load available scenarios
-      const scenariosResponse = await fetch('/api/scenarios');
-      const scenariosData = await scenariosResponse.json();
-      setScenarios(scenariosData.scenarios || []);
-    } catch (error) {
-      console.error('Error loading data:', error);
-    } finally {
-      setLoading(false);
-    }
-  }, []);
-
-  useEffect(() => {
-    if (branch) {
-      loadData(branch);
-    }
-  }, [branch, loadData]);
+  const evals = useMemo(() => evalsData?.evals || [], [evalsData?.evals]);
+  const ciResults = resultsData || null;
+  const scenarios = useMemo(() => (scenariosData?.scenarios || []) as Scenario[], [scenariosData?.scenarios]);
+  const loading = isLoadingEvals || isLoadingResults || isLoadingScenarios;
 
   // Sync URL param with selected eval
   useEffect(() => {
