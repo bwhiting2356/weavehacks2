@@ -9,7 +9,7 @@ Automating AI engineering work for the agentic application layer within traditio
 <img width="1007" height="283" alt="Screenshot 2025-10-12 at 10 22 10 AM" src="https://github.com/user-attachments/assets/2e6e9927-f957-4537-83fa-639ed567e8e5" />
 
 * AI engineers are a scarce resource, and many hours of engineering time are spent iterating on prompts and evals.  
-* QA and versioning of enterprise agents often become messy. Evals stored in CSVs or third-party tools are hard to maintain or keep in sync wth business logic changes.  
+* QA and versioning of enterprise agents often become messy. Evals stored in CSVs or third-party tools are hard to maintain or keep in sync with business logic changes.  
 * Product managers lack visibility into changes.
 
 ## What this prototype does

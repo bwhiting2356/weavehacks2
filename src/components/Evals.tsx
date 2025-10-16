@@ -319,25 +319,7 @@ export default function Evals({ branch }: EvalsProps) {
                       </div>
                     );
                   })()}
-                  <div className="relative group">
-                    <button
-                      onClick={(e) => {
-                        e.stopPropagation();
-                        // TODO: implement edit functionality
-                      }}
-                      className="p-2 hover:bg-gray-100 rounded transition-colors text-gray-600 hover:text-gray-900"
-                      aria-label="Edit eval"
-                    >
-                      <svg xmlns="http://www.w3.org/2000/svg" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
-                        <path d="M11 4H4a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2v-7"></path>
-                        <path d="M18.5 2.5a2.121 2.121 0 0 1 3 3L12 15l-4 1 1-4 9.5-9.5z"></path>
-                      </svg>
-                    </button>
-                    <div className="absolute right-0 top-full mt-2 px-3 py-2 bg-gray-900 text-white text-xs rounded shadow-lg opacity-0 invisible group-hover:opacity-100 group-hover:visible transition-all duration-200 whitespace-nowrap z-10 pointer-events-none">
-                      Editing not available yet
-                      <div className="absolute -top-1 right-3 w-2 h-2 bg-gray-900 transform rotate-45"></div>
-                    </div>
-                  </div>
+                  {/* Edit functionality coming soon */}
                   <button
                     onClick={closeDrawer}
                     className="p-2 hover:bg-gray-100 rounded transition-colors"
