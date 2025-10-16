@@ -1,28 +1,13 @@
 'use client';
 
-import { useState, useEffect, useCallback } from 'react';
+import { useState, useEffect, useMemo } from 'react';
 import { useSearchParams, useRouter } from 'next/navigation';
 import { EvalWithFilename, EvalResult } from '@/lib/types/evals';
 import MessageBubble from './MessageBubble';
 import ReactMarkdown from 'react-markdown';
 import remarkGfm from 'remark-gfm';
 import { toast } from 'sonner';
-
-interface CIResults {
-  hasResults: boolean;
-  runUrl?: string;
-  status?: string;
-  createdAt?: string;
-  results?: EvalResult[];
-  message?: string;
-  error?: string;
-}
-
-interface Scenario {
-  key: string;
-  name: string;
-  description: string;
-}
+import { useEvalsList, useEvalsResults, useScenarios, type Scenario } from '@/lib/api/hooks';
 
 interface EvalsProps {
   branch: string;
@@ -31,44 +16,18 @@ interface EvalsProps {
 export default function Evals({ branch }: EvalsProps) {
   const router = useRouter();
   const searchParams = useSearchParams();
-  const [evals, setEvals] = useState<EvalWithFilename[]>([]);
-  const [ciResults, setCiResults] = useState<CIResults | null>(null);
-  const [loading, setLoading] = useState(true);
   const [selectedEval, setSelectedEval] = useState<EvalWithFilename | null>(null);
   const [selectedTrialIndex, setSelectedTrialIndex] = useState<Record<string, number>>({});
-  const [scenarios, setScenarios] = useState<Scenario[]>([]);
 
-  const loadData = useCallback(async (branchName: string) => {
-    if (!branchName) return;
+  // Fetch data using React Query
+  const { data: evalsData, isLoading: isLoadingEvals } = useEvalsList();
+  const { data: resultsData, isLoading: isLoadingResults } = useEvalsResults(branch);
+  const { data: scenariosData, isLoading: isLoadingScenarios } = useScenarios();
 
-    setLoading(true);
-    try {
-      // Load evals from file system
-      const evalsResponse = await fetch('/api/evals/list');
-      const evalsData = await evalsResponse.json();
-      setEvals(evalsData.evals || []);
-
-      // Load CI results for current branch
-      const resultsResponse = await fetch(`/api/evals/results?branch=${branchName}`);
-      const resultsData = await resultsResponse.json();
-      setCiResults(resultsData);
-
-      // Load available scenarios
-      const scenariosResponse = await fetch('/api/scenarios');
-      const scenariosData = await scenariosResponse.json();
-      setScenarios(scenariosData.scenarios || []);
-    } catch (error) {
-      console.error('Error loading data:', error);
-    } finally {
-      setLoading(false);
-    }
-  }, []);
-
-  useEffect(() => {
-    if (branch) {
-      loadData(branch);
-    }
-  }, [branch, loadData]);
+  const evals = useMemo(() => evalsData?.evals || [], [evalsData?.evals]);
+  const ciResults = resultsData || null;
+  const scenarios = useMemo(() => (scenariosData?.scenarios || []) as Scenario[], [scenariosData?.scenarios]);
+  const loading = isLoadingEvals || isLoadingResults || isLoadingScenarios;
 
   // Sync URL param with selected eval
   useEffect(() => {
@@ -319,25 +278,7 @@ export default function Evals({ branch }: EvalsProps) {
                       </div>
                     );
                   })()}
-                  <div className="relative group">
-                    <button
-                      onClick={(e) => {
-                        e.stopPropagation();
-                        // TODO: implement edit functionality
-                      }}
-                      className="p-2 hover:bg-gray-100 rounded transition-colors text-gray-600 hover:text-gray-900"
-                      aria-label="Edit eval"
-                    >
-                      <svg xmlns="http://www.w3.org/2000/svg" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
-                        <path d="M11 4H4a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2v-7"></path>
-                        <path d="M18.5 2.5a2.121 2.121 0 0 1 3 3L12 15l-4 1 1-4 9.5-9.5z"></path>
-                      </svg>
-                    </button>
-                    <div className="absolute right-0 top-full mt-2 px-3 py-2 bg-gray-900 text-white text-xs rounded shadow-lg opacity-0 invisible group-hover:opacity-100 group-hover:visible transition-all duration-200 whitespace-nowrap z-10 pointer-events-none">
-                      Editing not available yet
-                      <div className="absolute -top-1 right-3 w-2 h-2 bg-gray-900 transform rotate-45"></div>
-                    </div>
-                  </div>
+                  {/* Edit functionality coming soon */}
                   <button
                     onClick={closeDrawer}
                     className="p-2 hover:bg-gray-100 rounded transition-colors"
